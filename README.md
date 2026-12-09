@@ -1,64 +1,89 @@
-# MedChain · CAN Bus ve Kablosuz Ağ Tabanlı Soğuk Zincir İzleme Sistemi
+# MedChain · İlaçlar için Kablosuz Soğuk Zincir İzleme Sistemi
 
-Hastane ilaç deposundaki soğuk dolabı, dolabın kapısını ve bölümler arası taşınan ilaç kutusunu izleyen 4 düğümlü ESP32 sistemi: CAN bus (Node 1, Node 2 → Node 3), ESP-NOW (Node 4 → Node 3), Wi-Fi/MQTT (Node 3 → Raspberry Pi → web dashboard).
+**YTÜ Bilgisayar Mühendisliği · BLM4021 Gömülü Sistemler · 2026–2027 Güz · Grup 15**
 
-![Sistem mimarisi](MedChain_Dokumanlar/medchain_docs/sistem_mimarisi.png)
+Hastane ilaç deposunda soğuk zincirin korunması için üç şeyin tek bir ekrandan izlenmesi gerekir: soğuk dolabın sıcaklığı, dolaba kimin eriştiği ve taşınan ilaç kutusunun maruz kaldığı darbeler. MedChain bu işi dört ESP32 düğümü, bir Raspberry Pi 2 ve bir web arayüzüyle yapar.
 
-## Branch'ler
+- **Node 1 · Soğuk dolap:** dolabın sıcaklığını ve nemini ölçer, 2–8 °C dışına çıkınca alarm verir.
+- **Node 2 · Erişim kontrol:** RFID kartla yetkili ve yetkisiz erişimi ayırır. Kapıyı izler; kart okutulmadan açılırsa siren çalar.
+- **Node 3 · Ağ geçidi:** CAN ve ESP-NOW'dan gelen veriyi toplar, JSON'a çevirip MQTT ile yayınlar.
+- **Node 4 · Taşıma kutusu:** darbe, serbest düşme ve ters dönmeyi algılar, kutunun içindeki sıcaklığı ölçer.
+- **Raspberry Pi 2:** gelen bütün mesajları silinemez şekilde SQLite'a kaydeder ve web arayüzünü sunar.
+- **Web arayüzü:** canlı sıcaklık grafikleri, alarmlar, erişim kayıtları, taşıma olayları ve ağ istatistiklerini gösterir. Sistem buradaki **Başlat / Durdur** düğmesiyle çalıştırılıp durdurulur.
 
-| Branch | İçerik |
+🎥 **Demo videosu:** https://www.youtube.com/watch?v=igUeTKJg1bU
+
+![Çalışan sistemin arayüzü](docs/gorseller/arayuz.png)
+
+---
+
+## Sistem mimarisi
+
+![Sistem mimarisi](docs/gorseller/sistem_mimarisi.png)
+
+| Bağlantı | Teknoloji | Neden |
+|---|---|---|
+| Node 1, Node 2 → Node 3 | **CAN bus**, 500 kbit/s, MCP2551 | Sabit düğümler. Kablolu, gürültüye dayanıklı; mesaj önceliği ve hata yönetimi donanımda |
+| Node 4 → Node 3 | **ESP-NOW** | Hareketli kutu. Bağlantı kurmadan, router gerektirmeden düşük gecikme |
+| Node 3 → PC | **Wi-Fi + MQTT** (telefon hotspot'u) | Node 3 ve PC aynı hotspot'a bağlı; PC'de Mosquitto broker çalışır |
+| PC ↔ Raspberry Pi | **Ethernet**, Mosquitto köprüsü | Raspberry Pi 2'de Wi-Fi yok. Pi, PC'deki broker'a köprü kurup `medchain/#` trafiğini kendine çeker; Başlat/Durdur komutunu da geri gönderir |
+| Pi → tarayıcı | HTTP (nginx :8080) + MQTT over WebSocket (:9001) | Arayüz Pi'den yüklenir, canlı veriyi WebSocket'ten alır |
+
+**Bir alarmın yolculuğu:** Kapı kart okutulmadan açılır → Node 2 sireni çalar ve CAN'e `0x010 ALARM` çerçevesini yollar → Node 3 çerçeveyi çözüp `medchain/alarm` topic'ine JSON olarak yayınlar → PC'deki broker mesajı köprü üzerinden Pi'ye iletir → logger SQLite'a yazar, arayüz kırmızı alarm banner'ını açar.
+
+---
+
+## Donanım
+
+![Pin bağlantıları ve CAN hattı](docs/gorseller/donanim_baglantilari.png)
+
+| Düğüm | Kart ve bileşenler |
 |---|---|
-| **`calisan-sistem`** | Gerçek kartlarda kurulu ve **çalışan** 3 düğüm: Node 2 (RFID + CAN), Node 3 (gateway), Node 4 (taşıma kutusu + ESP-NOW), test terminali, dashboard, tüm şartname README'leri ve devre şemaları |
-| **`mock-tam-sistem`** | `calisan-sistem`'in hepsi + donanımı **henüz olmayan** kısımlar: Node 1 ve Raspberry Pi'nin gerçek kodu (sadece PC'de denendi), gerçek donanımda test rehberleri, PC mock testi |
+| Node 1 | ESP32 DevKit · BME280 (I²C, GPIO21/22) · durum LED'i (GPIO25) · MCP2551 |
+| Node 2 | ESP32 DevKit · RC522 RFID (SPI) · reed kapı sensörü (GPIO21) · pasif buzzer (GPIO4) · 2 yeşil + 2 kırmızı LED · MCP2551 |
+| Node 3 | ESP32 DevKit · MCP2551 · dahili Wi-Fi / ESP-NOW radyosu |
+| Node 4 | ESP32 DevKit · MPU6050 ivmeölçer + BMP280 sıcaklık (ortak I²C hattı) · powerbank |
+| Sunucu | Raspberry Pi 2 (sensör yok, Ethernet ile PC'ye bağlı) · PC (broker, ekran) |
 
-## Ne çalışıyor, ne denenmedi?
+- Node 1, 2 ve 3 bükümlü çift (CANH/CANL) ve **ortak GND** ile zincir şeklinde bağlıdır. 100 Ω sonlandırma direnci yalnızca hattın iki ucunda (Node 1 ve Node 3) bulunur.
+- Tüm CAN düğümlerinde TX = GPIO17, RX = GPIO16. MCP2551 5 V ile beslendiği için RXD çıkışı 1 kΩ + 2 kΩ gerilim bölücüyle 3,3 V'a indirilir.
 
-| Etiket | Anlamı |
-|---|---|
-| ✅ Kartta çalıştı | Gerçek donanımda denendi ve doğrulandı |
-| 🟡 Kartta denenmedi | Gerçek kod; donanım var ama bu özellik henüz denenmedi |
-| ⚪ Donanım yok | Gerçek kod; donanım olmadığı için sadece PC mock testinde denendi |
-| 🧪 Mock | Sahte veri / simülasyon, sadece PC'de test için |
+---
 
-| Bileşen | Durum |
-|---|---|
-| Node 2 · RFID, LED, buzzer, **CAN** | ✅ |
-| Node 2 · Kapı sensörü (reed): yetkili açılış, FORCED_OPEN | 🟡 reed henüz bağlı değil |
-| Node 3 · CAN + ESP-NOW alımı, JSON, ONLINE/OFFLINE, kayıp/gecikme ölçümü | ✅ |
-| Node 3 · MQTT | ⚪ Raspberry Pi yok |
-| Node 3 · OLED | Büyük ihtimalle kullanılmayacak (takılı değilse kendini kapatır) |
-| Node 4 · Darbe/düşme/ters dönme/sıcaklık, **ESP-NOW** | ✅ |
-| Test terminali | ✅ |
-| Node 1 · Soğuk dolap | ⚪ (`mock-tam-sistem`) |
-| Raspberry Pi · Mosquitto, logger, nginx | ⚪ (`mock-tam-sistem`) |
-| Dashboard | ⚪ gerçek veriyle denenmedi · şu an kendi sahte verisiyle 🧪 çalışıyor |
-| PC uçtan uca test | 🧪 (`mock-tam-sistem`) |
+## Yazılım
 
-**2 Aralık 2026 donanım testi** (Node 2 + 3 + 4, 162 s): CAN 429 mesaj, **0 kayıp**, gecikme ort. 0.5 ms · ESP-NOW 235 paket, **0 kayıp**, gecikme ort. 4.8 ms, RSSI −50 dBm. Ayrıntı: [`MedChain_Dokumanlar/sistem/README.md`](MedChain_Dokumanlar/sistem/README.md).
+![Yazılım akışı](docs/gorseller/yazilim_akisi.png)
 
-## Nereden başlamalı?
+- Firmware'ler **ESP-IDF v6.1** ile C++ dilinde yazıldı. CAN ID'leri ve paket yapıları her projede aynı olan ortak başlık dosyalarında (`can_protocol.h`, `espnow_protocol.h`) tanımlıdır.
+- **Başlat / Durdur:** Tüm düğümler açılışta **BEKLEMEDE** durumundadır; yalnızca heartbeat gönderir ve PING'e cevap verir. Arayüzdeki düğme `medchain/cmd/run` mesajını yayınlar (Pi → PC → Node 3). Node 3 bu bilgiyi CAN heartbeat'indeki (`0x303`) **RUN** bitiyle Node 1 ve 2'ye, ESP-NOW beacon'ıyla Node 4'e iletir. Sistem durumu `medchain/system/state` topic'inde tutulur.
+- **Node 3** CAN mesajlarını ayrı bir görevde zaman damgasıyla, ESP-NOW paketlerini callback'ten kuyruğa alır. `gw_core` mesajı çözer, sıra numarasıyla (`seq`) kaybı sayar, zaman aşımına göre düğümleri ONLINE/OFFLINE işaretler, PING/PONG ile gecikmeyi ölçer ve JSON'u MQTT'ye yazar.
+- **ESP-NOW kanal bulma:** Node 3 hotspot'a bağlanınca radyosu hotspot'un kanalına geçer. Node 3 100 ms'de bir beacon yayınlar; Node 4 açılışta 1–13 kanallarını tarar ve beacon'ı duyduğu kanala geçer. Bağlantı koparsa taramayı yeniler.
+- **Raspberry Pi'de** bir Python logger bütün mesajları SQLite'a yazar. Kayıtlar tetikleyicilerle korunur, silinemez ve değiştirilemez. CSV dışa aktarma da vardır. nginx, React arayüzünü sunar.
 
-1. **Şartname (ne yapılacak):** [`MedChain_Dokumanlar/medchain_docs/README.md`](MedChain_Dokumanlar/medchain_docs/README.md): her düğümün README'si ve devre şeması kendi klasöründe.
-2. **Uygulama (ne yapıldı, nasıl derlenir ve test edilir):** [`MedChain_Dokumanlar/sistem/README.md`](MedChain_Dokumanlar/sistem/README.md).
+Mesaj formatlarının tamamı: [`docs/haberlesme.md`](docs/haberlesme.md)
+
+---
 
 ## Klasörler
 
 | Klasör | İçerik |
 |---|---|
-| `MedChain_Dokumanlar/medchain_docs/` | Şartname README'leri + devre şemaları (PNG/SVG) |
-| `MedChain_Dokumanlar/sistem/` | Uygulama dokümanı, ortak protokol dosyaları (`ortak/`), `guncelle.sh`; mock branch'inde ayrıca `node1_cold_idf/`, `raspberry_pi/`, `mock_test/` |
-| `RFID_MAGNETIC/node2_access_idf/` | Node 2: erişim kontrol + CAN (ESP-IDF). `node2_access/` önceki Arduino sürümü |
-| `Gateway/node3_gateway_idf/` | Node 3: gateway (ESP-IDF) |
-| `TasimaKutusu/` | Node 4: taşıma kutusu + ESP-NOW (ESP-IDF) |
-| `MedChain_Terminal/` | Pi/dashboard olmadan test için seri port terminali (Python) |
-| `Website/dashboard/` | Web dashboard (React + TypeScript + Vite) |
+| [`node1_soguk_dolap/`](node1_soguk_dolap/) | Node 1 firmware'i (ESP-IDF) |
+| [`node2_erisim_kontrol/`](node2_erisim_kontrol/) | Node 2 firmware'i (ESP-IDF) |
+| [`node3_gateway/`](node3_gateway/) | Node 3 firmware'i (ESP-IDF) |
+| [`node4_tasima_kutusu/`](node4_tasima_kutusu/) | Node 4 firmware'i (ESP-IDF) |
+| [`raspberry_pi/`](raspberry_pi/) | Pi kurulum betiği, Mosquitto / nginx ayarları, logger |
+| [`dashboard/`](dashboard/) | Web arayüzü (React + TypeScript + Vite) |
+| [`docs/`](docs/) | Haberleşme referansı, kurulum ve çalıştırma, şekiller |
 
-## Hızlı başlangıç
+Sistemi sıfırdan kurmak ve çalıştırmak için: [`docs/kurulum.md`](docs/kurulum.md)
 
-```bash
-source ~/.espressif/tools/activate_idf_v6.1.sh            # ESP-IDF v6.1
-cd Gateway/node3_gateway_idf      && idf.py -p /dev/ttyUSB0 flash
-cd RFID_MAGNETIC/node2_access_idf && idf.py -p /dev/ttyUSB1 flash
-cd TasimaKutusu                   && idf.py -p /dev/ttyUSB2 flash
-python3 MedChain_Terminal/medchain_terminal.py           # canlı izleme + test listesi
-```
+---
+
+## Ekip
+
+| Ad Soyad | Başlıca katkı |
+|---|---|
+| Fatih Alaybeyoğlu (grup sorumlusu) | Soğutucu kutu ve sıcaklık sensörlerinin ayarlanması |
+| Abdülsamet Çetinkaya | ESP32'lerin birbiriyle haberleşmesi |
+| Yusuf Başar Gündüz | Raspberry Pi'nin ve web arayüzünün hazırlanması |

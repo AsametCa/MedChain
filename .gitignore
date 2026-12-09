@@ -7,11 +7,7 @@ sdkconfig.old
 node_modules/
 dist/
 *.tsbuildinfo
-# Python / test ciktilari
+# Python
 __pycache__/
-MedChain_Terminal/logs/
-MedChain_Dokumanlar/sistem/mock_test/mock_out/
-# guncelle.sh'in paylasim kopyasi (asil kod repoda zaten var)
-MedChain_Dokumanlar/sistem/kopya/
-# Wi-Fi sifresi / broker IP (Node 3) - repoya girmez
+# Node 3 Wi-Fi sifresi ve broker IP'si (ornek: node3_gateway/main/wifi_secrets.example.h)
 wifi_secrets.h
