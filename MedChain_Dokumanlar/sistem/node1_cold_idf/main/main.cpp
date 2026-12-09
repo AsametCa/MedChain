@@ -22,6 +22,7 @@
 
 static TempAlarm s_ta;
 static uint32_t  s_lastRepeat = 0;
+static bool      s_run = false;      // Node 3'ten "Baslat" geldi mi
 
 static void consoleInit() {
   if (uart_driver_install(UART_NUM_0, 256, 2048, 0, nullptr, 0) == ESP_OK)
@@ -83,18 +84,34 @@ extern "C" void app_main(void) {
   bool envOk = envBegin();
   sdlogBegin();
   canBegin();
-  if (!envOk) alarm(CAN_ALM_SENSOR_FAULT, true);
-  LOG("SYS", "Hazir.");
+  if (!envOk) LOG("SYS", "UYARI: BME280 yok, Baslat gelince SENSOR_FAULT bildirilecek");
+  LOG("SYS", "Hazir. BEKLEMEDE: Node 3'ten BASLAT gelene kadar olcum/gonderim yok (LED 2 s'de bir cift).");
 
   for (;;) {
     canService(flags());
-    switch (envService()) {
+
+    // Baslat / Durdur gecisi (Node 3 heartbeat'indeki RUN biti)
+    if (canSystemRun() != s_run) {
+      s_run = canSystemRun();
+      if (s_run) {
+        LOG("SYS", "BASLAT komutu geldi -> olcum ve gonderim basladi");
+        s_ta = TempAlarm{};               // alarm durumu sifirdan: asilan sinir yeniden bildirilir
+        if (envFaulted()) alarm(CAN_ALM_SENSOR_FAULT, true);
+      } else {
+        LOG("SYS", "DURDUR komutu geldi -> beklemede (olcum yok)");
+        s_ta = TempAlarm{};
+      }
+    }
+
+    // Beklemede BME280 okunmaz, CAN'e veri/alarm gitmez (heartbeat + PONG surer)
+    switch (s_run ? envService() : ENV_NONE) {
       case ENV_SAMPLE:    onSample(); break;
       case ENV_FAULT_ON:  alarm(CAN_ALM_SENSOR_FAULT, true); break;
       case ENV_FAULT_OFF: alarm(CAN_ALM_SENSOR_FAULT, false); break;
       default: break;
     }
-    if (s_ta.high || s_ta.low) ledSetMode(LED_TEMP_ALARM);
+    if (!s_run)                     ledSetMode(LED_WAITING);
+    else if (s_ta.high || s_ta.low) ledSetMode(LED_TEMP_ALARM);
     else if (envFaulted())     ledSetMode(LED_SENSOR_FAULT);
     else if (sdlogFaulted())   ledSetMode(LED_SD_FAULT);
     else                       ledSetMode(LED_NORMAL);

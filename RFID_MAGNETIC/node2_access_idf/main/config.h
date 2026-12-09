@@ -56,8 +56,9 @@ constexpr gpio_num_t PIN_LED_R2 = GPIO_NUM_33;   // kirmizi: alarm / ret
 // Buzzer (100 ohm -> buzzer + ; - -> GND), LEDC
 constexpr gpio_num_t PIN_BUZZER = GPIO_NUM_4;
 
-// Reed switch -> GND, dahili pull-up. LOW = kapi kapali, HIGH = kapi acik
-constexpr gpio_num_t PIN_REED = GPIO_NUM_32;
+// Reed switch -> GND, dahili pull-up (harici direnc gerekmez).
+// LOW = kapi kapali (miknatis yakin), HIGH = kapi acik
+constexpr gpio_num_t PIN_REED = GPIO_NUM_21;
 
 // ---------------------------------------------------------------------
 // 3) Sureler (ms) – README bolum 10

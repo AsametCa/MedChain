@@ -9,6 +9,7 @@ enum LedMode : uint8_t {
   LEDM_TEMP_ALARM,   // 1 Hz yanip soner
   LEDM_FAULT,        // surekli yanar
   LEDM_SOLID,        // surekli yanar (kalibrasyon bitti gostergesi)
+  LEDM_WAITING,      // 2 s'de bir cift kisa yanip soner: Baslat bekleniyor
 };
 
 // Tek seferlik desenler (arka planin ustune biner, bitince arka plana doner)

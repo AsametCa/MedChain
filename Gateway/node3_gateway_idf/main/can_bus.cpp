@@ -30,6 +30,7 @@ static uint32_t s_lastStatus = 0;
 static uint32_t s_rxDropped  = 0;
 
 bool canRunning() { return s_running && !s_busOff; }
+void canHeartbeatNow() { s_lastHb = millis() - HEARTBEAT_MS; }
 
 static void rxTask(void*) {
   for (;;) {

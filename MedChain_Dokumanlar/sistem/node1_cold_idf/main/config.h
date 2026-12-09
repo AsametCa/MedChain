@@ -19,7 +19,7 @@
 #define CAN_ENABLED      1   // 0 -> CAN tamamen kapali (tek basina test, README bolum 9)
 #define CAN_NO_ACK_TEST  0   // 1 -> TWAI_MODE_NO_ACK (hatta baska dugum yokken)
 #define DEMO_TEMP_RANGE  0   // 1 -> TEMP_MAX_C = 26.0 (elle isitinca alarm)
-#define SD_ENABLED       1   // 0 -> SD kart hic denenmez
+#define SD_ENABLED       0   // 0 -> SD kart hic denenmez
 
 // ---------------------------------------------------------------------
 // 2) Kimlik ve pinler (README bolum 3 – BAGLAYICI)

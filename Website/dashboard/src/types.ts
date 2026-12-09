@@ -88,7 +88,15 @@ export interface NodeStats {
 export interface StatsMsg {
   per_node: Partial<Record<'1' | '2' | '4', NodeStats>>;
   can: { bus_state: CanBusState; tx_err: number; rx_err: number };
+  running?: boolean;
   ts: number;
+}
+
+/** medchain/system/state (retained): Başlat / Durdur durumu, Node 3 yayınlar */
+export interface SystemStateMsg {
+  running: boolean;
+  since_s?: number;
+  source?: string;
 }
 
 interface Base { topic: string; receivedAt: number }
@@ -101,4 +109,5 @@ export type InboundMessage =
   | (Base & { type: 'access'; data: AccessMsg })
   | (Base & { type: 'event4'; data: Node4EventMsg })
   | (Base & { type: 'alarm'; data: AlarmMsg })
-  | (Base & { type: 'stats'; data: StatsMsg });
+  | (Base & { type: 'stats'; data: StatsMsg })
+  | (Base & { type: 'system_state'; data: SystemStateMsg });

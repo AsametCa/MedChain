@@ -16,7 +16,7 @@
 // 0 -> Wi-Fi'ye BAGLANMAZ, radyo ESPNOW_CHANNEL'da sabitlenir, tum JSON'lar
 //      sadece seri porta "@MQ <topic> <json>" satiri olarak yazilir.
 //      (Pi yokken 3 dugumlu test bu modda yapilir.)
-#define MQTT_ENABLED     0
+#define MQTT_ENABLED     1
 
 #define CAN_ENABLED      1   // 0 -> TWAI hic baslatilmaz
 #define CAN_SNIFFER      0   // 1 -> her CAN cercevesi ham olarak seri porta
@@ -62,9 +62,19 @@ constexpr float    RSSI_EMA_ALPHA         = 0.2f;
 // ---------------------------------------------------------------------
 // 4) Ag bilgileri – STUB (raspberry_pi/README.md bolum 1 "Ayar tablosu")
 // ---------------------------------------------------------------------
+// Gercek degerler wifi_secrets.h'ta (git'e girmez). Yoksa STUB'lar kullanilir.
+#if __has_include("wifi_secrets.h")
+#include "wifi_secrets.h"
+#endif
+#ifndef WIFI_SSID
 #define WIFI_SSID       "MedChain-AP"       // STUB
+#endif
+#ifndef WIFI_PASSWORD
 #define WIFI_PASSWORD   "medchain1234"      // STUB
+#endif
+#ifndef MQTT_HOST
 #define MQTT_HOST       "192.168.1.50"      // STUB: Raspberry Pi IP
+#endif
 #define MQTT_PORT       1883
 #define MQTT_CLIENT_ID  "medchain-gw"
 #define MQTT_USER       ""                  // STUB

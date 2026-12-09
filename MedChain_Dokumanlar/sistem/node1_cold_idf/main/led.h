@@ -7,6 +7,7 @@ enum LedMode : uint8_t {
   LED_TEMP_ALARM,   // sabit yanar
   LED_SENSOR_FAULT, // 1 Hz yanip soner
   LED_SD_FAULT,     // 3 kisa yanip sonme, 2 s ara
+  LED_WAITING,      // 2 s'de bir cift kisa yanip sonme: Baslat bekleniyor
 };
 
 void ledBegin();

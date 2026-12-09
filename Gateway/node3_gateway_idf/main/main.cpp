@@ -21,6 +21,7 @@
 #include "driver/uart.h"
 #include "driver/uart_vfs.h"
 #include <cmath>
+#include <cstring>
 
 static void consoleInit() {
   // TX halka tamponu: @MQ satirlari yazilirken dongu UART'i beklemesin
@@ -50,7 +51,7 @@ static void updateOled() {
   char l[40], t[12];
   if (channelMismatch()) snprintf(l, sizeof(l), "GW KANAL! AP=%u", wifiChannel());
   else snprintf(l, sizeof(l), "GW  W%c M%c CH%d", wifiConnected() ? '+' : '-',
-                mqttConnected() ? '+' : '-', ESPNOW_CHANNEL);
+                mqttConnected() ? '+' : '-', wifiConnected() ? wifiChannel() : ESPNOW_CHANNEL);
   oledSetLine(0, l);
 
   const GwNodeView& n1 = gwNode(1);
@@ -74,6 +75,7 @@ static void updateOled() {
   if (a) snprintf(l, sizeof(l), "%s %s", blink ? "!" : " ", a);
   else   snprintf(l, sizeof(l), "  Alarm yok");
   oledSetLine(4, l);
+  oledSetLine(5, gwRunning() ? "SISTEM: CALISIYOR" : "SISTEM: BEKLEMEDE");
 
   snprintf(l, sizeof(l), "N2 %.1fms N4 %.1fms", std::isnan(n2.latAvgMs) ? 0.0f : n2.latAvgMs,
            std::isnan(n4.latAvgMs) ? 0.0f : n4.latAvgMs);
@@ -83,10 +85,32 @@ static void updateOled() {
   oledCommit();
 }
 
-// Durum LED'i: normalde 1 Hz yanip soner, aktif alarm varken hizli (5 Hz)
+// Durum LED'i: beklemede 2 s'de bir kisa yanar, calisirken 1 Hz,
+// aktif alarm varken hizli (5 Hz)
 static void updateLed(uint32_t now) {
+  if (!gwRunning()) { gpio_set_level(PIN_LED, (now % 2000) < 100); return; }
   uint32_t half = gwLastActiveAlarm() ? 100 : 500;
   gpio_set_level(PIN_LED, (now / half) & 1);
+}
+
+// Seri konsoldan komut: "start" / "stop" (baslat / durdur) + Enter
+static void serialCmdService() {
+  static char line[24];
+  static uint8_t n = 0;
+  uint8_t ch;
+  while (uart_read_bytes(UART_NUM_0, &ch, 1, 0) == 1) {
+    if (ch == '\r' || ch == '\n') {
+      line[n] = 0;
+      if (n) {
+        if (!strcmp(line, "start") || !strcmp(line, "baslat")) gwSetRun(true, "seri");
+        else if (!strcmp(line, "stop") || !strcmp(line, "durdur")) gwSetRun(false, "seri");
+        else LOG("SYS", "Bilinmeyen komut '%s' (start / stop)", line);
+      }
+      n = 0;
+    } else if (n < sizeof(line) - 1) {
+      line[n++] = (char)ch;
+    }
+  }
 }
 
 extern "C" void app_main(void) {
@@ -127,8 +151,15 @@ extern "C" void app_main(void) {
   LOG("SYS", "Hazir. Dugum zaman asimi: CAN %lu ms, ESP-NOW %lu ms",
       (unsigned long)NODE_TIMEOUT_CAN_MS, (unsigned long)NODE_TIMEOUT_ESPNOW_MS);
 
+  LOG("SYS", "Sistem BEKLEMEDE: dashboard'dan 'Baslat' (MQTT medchain/cmd/run) ya da seri 'start'");
   uint32_t lastOled = 0;
+  bool lastRun = false;
   for (;;) {
+    serialCmdService();
+    if (gwRunning() != lastRun) {            // RUN biti: Node 1/2'ye hemen duyur
+      lastRun = gwRunning();
+      canHeartbeatNow();
+    }
     canService();
     espnowService();
     mqttService();

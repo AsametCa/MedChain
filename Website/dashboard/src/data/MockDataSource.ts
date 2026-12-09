@@ -94,6 +94,13 @@ export class MockDataSource implements DataSource {
     this.timers = [];
   }
 
+  private sysRunning = true;
+  sendRun(run: boolean): boolean {
+    this.sysRunning = run;
+    setTimeout(() => this.emit('system/state', { running: run, since_s: 0, source: 'dashboard' }), 300);
+    return true;
+  }
+
   // ---- demo paneli API'si ----
   onRunning(cb: (ids: ScenarioId[]) => void) {
     const off = this.runningEm.on(cb);
@@ -244,6 +251,7 @@ export class MockDataSource implements DataSource {
   /** 5 s'de bir: gateway status, düğüm durumları, istatistik */
   private periodic() {
     const ts = this.ts();
+    this.emit('system/state', { running: this.sysRunning, source: 'mock', ts });
     this.emit('gateway/status', {
       online: true, uptime_s: Math.floor((Date.now() - this.bootAt) / 1000) + 3600,
       wifi_rssi: Math.round(this.r(-58, -50)), ts,

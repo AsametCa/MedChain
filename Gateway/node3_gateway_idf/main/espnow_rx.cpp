@@ -6,6 +6,7 @@
 #include "platform.h"
 #include "espnow_protocol.h"
 #include "gw_core.h"
+#include "mqtt_bridge.h"
 #include "esp_now.h"
 #include "esp_wifi.h"
 #include "freertos/FreeRTOS.h"
@@ -26,6 +27,9 @@ static bool     s_active = false;
 static bool     s_havePeer = false;
 static uint8_t  s_peer[6] = {};
 static uint32_t s_qDropped = 0;
+static const uint8_t BCAST[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
+static uint32_t s_lastBeacon = 0;
+static uint8_t  s_lastBeaconCh = 0;
 
 bool espnowActive() { return s_active; }
 
@@ -53,6 +57,14 @@ bool espnowBegin() {
   }
   esp_now_register_recv_cb(onRecv);
   esp_now_register_send_cb(onSent);
+
+  // Beacon icin broadcast peer (channel 0 = radyonun o anki kanali)
+  esp_now_peer_info_t bp = {};
+  memcpy(bp.peer_addr, BCAST, 6);
+  bp.channel = 0;
+  bp.ifidx   = WIFI_IF_STA;
+  bp.encrypt = false;
+  if (esp_now_add_peer(&bp) != ESP_OK) LOG("ESPNOW", "HATA: broadcast peer eklenemedi (beacon yok)");
   s_active = true;
 
   uint8_t mac[6];
@@ -92,8 +104,33 @@ bool espnowSendPing(uint16_t seq, uint32_t t_send_us) {
   return esp_now_send(s_peer, reinterpret_cast<const uint8_t*>(&p), sizeof(p)) == ESP_OK;
 }
 
+// Node 4'un kanal taramasi icin "buradayim" yayini (espnow_protocol.h MSG_BEACON).
+// MQTT_ENABLED 1 iken sadece AP'ye bagliyken yayinlanir: baglanirken radyo
+// kanal kanal gezer, o sirada beacon Node 4'u yanlis kanala kilitlerdi.
+static void sendBeacon() {
+#if MQTT_ENABLED
+  if (!wifiConnected()) return;
+#endif
+  uint32_t now = millis();
+  static bool lastRun = false;
+  bool runChanged = gwRunning() != lastRun;      // Baslat/Durdur: beklemeden yayinla
+  lastRun = gwRunning();
+  if (!runChanged && now - s_lastBeacon < BEACON_INTERVAL_MS) return;
+  s_lastBeacon = now;
+  uint8_t ch = 0;
+  wifi_second_chan_t sc;
+  if (esp_wifi_get_channel(&ch, &sc) != ESP_OK || ch == 0) return;
+  BeaconMsg b{MSG_BEACON, NODE_ID, ch, (uint8_t)(gwRunning() ? 1 : 0)};
+  esp_now_send(BCAST, reinterpret_cast<const uint8_t*>(&b), sizeof(b));
+  if (ch != s_lastBeaconCh) {
+    s_lastBeaconCh = ch;
+    LOG("ESPNOW", "Beacon yayini kanal %u'da (Node 4 bu kanali tarayip bulur)", ch);
+  }
+}
+
 void espnowService() {
   if (!s_active) return;
+  sendBeacon();
   EspItem it;
   for (int i = 0; i < 16 && xQueueReceive(s_q, &it, 0) == pdTRUE; i++) {
     // Sadece bizim protokolden gecerli bir Node 4 paketi peer'i belirler

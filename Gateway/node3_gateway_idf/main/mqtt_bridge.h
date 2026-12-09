@@ -14,4 +14,4 @@ bool    wifiConnected();
 bool    mqttConnected();
 int     wifiRssi();
 uint8_t wifiChannel();
-bool    channelMismatch();            // AP'nin kanali != ESPNOW_CHANNEL
+bool    channelMismatch();            // artik hep false: Node 4 kanali beacon ile bulur

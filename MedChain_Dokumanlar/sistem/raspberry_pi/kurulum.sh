@@ -25,6 +25,7 @@ apt-get install -y mosquitto mosquitto-clients python3-paho-mqtt sqlite3 nginx
 
 echo "==> Mosquitto (1883 + websocket 9001)"
 install -m 644 "$HERE/conf/medchain.conf" /etc/mosquitto/conf.d/medchain.conf
+install -m 644 "$HERE/conf/bridge_pc.conf" /etc/mosquitto/conf.d/bridge_pc.conf   # PC broker (Wi-Fi) -> Pi kopru
 systemctl enable mosquitto
 systemctl restart mosquitto
 

@@ -21,7 +21,8 @@
 #include "driver/uart.h"
 #include "driver/uart_vfs.h"
 
-enum G1Mode : uint8_t { G1_SOLID = 0, G1_ENROLL, G1_CAN_FAULT };
+enum G1Mode : uint8_t { G1_SOLID = 0, G1_ENROLL, G1_CAN_FAULT, G1_WAITING };
+static bool s_sysRun = false;   // Node 3'ten "Baslat" geldi mi
 static G1Mode s_g1Mode = G1_SOLID;
 
 // Konsolu TX halka tamponlu UART surucusune al: log yazarken dongu UART'in
@@ -53,13 +54,18 @@ static void bootSequence() {
 // G1 = sistem hazir (sabit). Faz 2 kayit modunda G2 ile birlikte yanip soner.
 // CAN sagliksizken (bus-off / error-passive / art arda gonderim hatasi) 1 Hz.
 static void updateG1() {
-  G1Mode m = fsmEnrollActive() ? G1_ENROLL : (!canHealthy() ? G1_CAN_FAULT : G1_SOLID);
+  G1Mode m = fsmEnrollActive() ? G1_ENROLL
+            : !canHealthy()     ? G1_CAN_FAULT
+            : !s_sysRun         ? G1_WAITING
+                                : G1_SOLID;
   if (m == s_g1Mode) return;
   s_g1Mode = m;
   switch (m) {
     case G1_ENROLL:    ledBlink(LED_G1, ENROLL_BLINK_HALF_MS, ENROLL_BLINK_HALF_MS); break;
     case G1_CAN_FAULT: ledBlink(LED_G1, CAN_FAULT_BLINK_HALF_MS, CAN_FAULT_BLINK_HALF_MS);
                        LOG("CAN", "CAN sagliksiz -> G1 1 Hz yanip soner"); break;
+    case G1_WAITING:   ledBlink(LED_G1, 100, 1900);   // beklemede: 2 s'de bir kisa
+                       break;
     default:           ledOn(LED_G1);
                        LOG("CAN", "CAN saglikli -> G1 sabit"); break;
   }
@@ -94,7 +100,23 @@ void node2Setup() {
   fsmBegin(doorIsOpen());
   ledOn(LED_G1);
   ledsUpdate();
-  LOG("SYS", "Hazir.");
+  LOG("SYS", "Hazir. BEKLEMEDE: Node 3'ten BASLAT gelene kadar kart okunmaz (G1 2 s'de bir yanar).");
+}
+
+// Baslat / Durdur gecisi (Node 3 heartbeat'indeki RUN biti)
+static void runService() {
+  bool run = canSystemRun();
+  if (run == s_sysRun) return;
+  s_sysRun = run;
+  if (run) {
+    LOG("SYS", "BASLAT komutu geldi -> kart okuma ve kapi izleme basladi");
+    fsmBegin(doorIsOpen());             // temiz durumdan basla
+    buzzerPlay(SND_ACCEPT);
+  } else {
+    LOG("SYS", "DURDUR komutu geldi -> beklemede (kart okunmaz, olay gonderilmez)");
+    buzzerStop(buzzerCurrent());
+    ledOff(LED_G2); ledOff(LED_R1); ledOff(LED_R2);
+  }
 }
 
 void node2Loop() {
@@ -104,16 +126,19 @@ void node2Loop() {
 
   // 0) CAN: alert/bus-off + heartbeat (PONG ayri gorevde, beklemeden)
   canService(hbFlags());
+  runService();
 
-  // 1) Girisler
+  // 1) Girisler. Beklemede kapi debounce'u surer ama olay islenmez, kart okunmaz.
   DoorEvent de = doorUpdate();
-  if (de != DOOR_EVT_NONE) fsmOnDoor(de == DOOR_EVT_OPENED);
+  if (s_sysRun) {
+    if (de != DOOR_EVT_NONE) fsmOnDoor(de == DOOR_EVT_OPENED);
 
-  CardRead card;
-  if (rfidPoll(card)) fsmOnCard(card);
+    CardRead card;
+    if (rfidPoll(card)) fsmOnCard(card);
 
-  // 2) Zamanlayicilar (onay penceresi, acik unutuldu, siren siniri)
-  fsmUpdate();
+    // 2) Zamanlayicilar (onay penceresi, acik unutuldu, siren siniri)
+    fsmUpdate();
+  }
 
   // 3) Cikislar
   updateG1();

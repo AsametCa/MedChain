@@ -40,5 +40,7 @@ void transportBegin() {
   LOG("TX", "ESPNOW_ENABLED 0 -> radyo kapali, paketler sadece seri porta ozetlenir");
 }
 void transportService() {}
+bool transportLinked() { return true; }
+bool transportSystemRun() { return true; }
 
 #endif  // !ESPNOW_ENABLED

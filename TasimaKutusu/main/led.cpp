@@ -60,6 +60,7 @@ static int backgroundLevel(uint32_t now) {
     case LEDM_TEMP_ALARM: return (t % 1000) < 500;   // 1 Hz
     case LEDM_FAULT:
     case LEDM_SOLID:      return 1;
+    case LEDM_WAITING:    { uint32_t m = t % 2000; return m < 60 || (m >= 200 && m < 260); }
     case LEDM_NORMAL:
     default:              return (t % 2000) < 40;    // 2 s'de bir 40 ms
   }

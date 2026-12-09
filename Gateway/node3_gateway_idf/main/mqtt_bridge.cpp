@@ -13,6 +13,8 @@
 #include "esp_event.h"
 #include "esp_netif.h"
 #include "nvs_flash.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/queue.h"
 #include <cstring>
 #include <string>
 #include <deque>
@@ -30,7 +32,9 @@ static volatile bool    s_justConnected = false;
 bool    wifiConnected()   { return s_wifiUp; }
 bool    mqttConnected()   { return s_mqttUp; }
 uint8_t wifiChannel()     { return s_apChannel; }
-bool    channelMismatch() { return s_wifiUp && s_apChannel != ESPNOW_CHANNEL; }
+// Node 4 kanali beacon ile kendisi buluyor: AP kanalinin ESPNOW_CHANNEL'dan
+// farkli olmasi artik hata degil.
+bool    channelMismatch() { return false; }
 
 int wifiRssi() {
   if (!s_wifiUp) return 0;
@@ -109,12 +113,50 @@ static uint32_t s_queueDropped = 0;
 static esp_mqtt_client_handle_t s_client = nullptr;
 static volatile bool s_mqttJustUp = false;
 
-static void onMqttEvent(void*, esp_event_base_t, int32_t id, void*) {
+// Gelen komutlar (medchain/cmd/#): MQTT gorevinden ana donguye kuyrukla
+struct CmdIn { char topic[48]; char data[96]; };
+static QueueHandle_t s_cmdQ = nullptr;
+
+static void onMqttEvent(void*, esp_event_base_t, int32_t id, void* data) {
   switch ((esp_mqtt_event_id_t)id) {
-    case MQTT_EVENT_CONNECTED:    s_mqttUp = true;  s_mqttJustUp = true; break;
+    case MQTT_EVENT_CONNECTED:
+      s_mqttUp = true;  s_mqttJustUp = true;
+      esp_mqtt_client_subscribe(s_client, TOPIC_ROOT "/cmd/#", 1);
+      break;
     case MQTT_EVENT_DISCONNECTED: s_mqttUp = false; break;
+    case MQTT_EVENT_DATA: {
+      auto* ev = (esp_mqtt_event_handle_t)data;
+      if (!s_cmdQ || ev->current_data_offset != 0) break;   // parcali buyuk mesaj: yok say
+      CmdIn c = {};
+      memcpy(c.topic, ev->topic, ev->topic_len < 47 ? ev->topic_len : 47);
+      memcpy(c.data, ev->data, ev->data_len < 95 ? ev->data_len : 95);
+      xQueueSend(s_cmdQ, &c, 0);
+      break;
+    }
     default: break;
   }
+}
+
+// "medchain/cmd/run": {"run":true} / {"run":false} / "start" / "stop" / 1 / 0
+static void handleCmd(const CmdIn& c) {
+  if (strcmp(c.topic, TOPIC_ROOT "/cmd/run") != 0) {
+    LOG("MQTT", "Bilinmeyen komut: %s", c.topic);
+    return;
+  }
+  const char* d = c.data;
+  bool run;
+  if (strstr(d, "true") || strstr(d, "start") || strstr(d, "basla") || strcmp(d, "1") == 0 ||
+      strstr(d, ":1"))
+    run = true;
+  else if (strstr(d, "false") || strstr(d, "stop") || strstr(d, "durdur") || strcmp(d, "0") == 0 ||
+           strstr(d, ":0"))
+    run = false;
+  else {
+    LOG("MQTT", "cmd/run anlasilmadi: %s", d);
+    return;
+  }
+  LOG("MQTT", "Komut alindi: %s %s", c.topic, d);
+  gwSetRun(run, "dashboard");
 }
 
 void mqttBegin() {
@@ -133,6 +175,7 @@ void mqttBegin() {
   c.session.last_will.retain = 1;
   c.session.keepalive = 10;                    // guc kesilince LWT ~15 s'de yayinlanir
   c.network.reconnect_timeout_ms = 3000;
+  s_cmdQ = xQueueCreate(4, sizeof(CmdIn));
   s_client = esp_mqtt_client_init(&c);
   esp_mqtt_client_register_event(s_client, MQTT_EVENT_ANY, onMqttEvent, nullptr);
   esp_mqtt_client_start(s_client);
@@ -163,8 +206,7 @@ void mqttService() {
   static bool lastWifi = false, lastMqtt = false;
   if (s_justConnected) {
     s_justConnected = false;
-    LOG("WIFI", "Baglandi. AP kanali %u%s", s_apChannel,
-        s_apChannel != ESPNOW_CHANNEL ? "  !!! ESPNOW_CHANNEL ile AYNI DEGIL - Node 4 kopar !!!" : "");
+    LOG("WIFI", "Baglandi. AP kanali %u (ESP-NOW da bu kanalda; Node 4 beacon ile bulur)", s_apChannel);
   }
   if (lastWifi && !s_wifiUp) LOG("WIFI", "Baglanti koptu, yeniden deneniyor");
   if (s_mqttJustUp) {
@@ -174,6 +216,8 @@ void mqttService() {
     gwRepublishAll();                          // retained durumlar + gateway/status
   }
   if (lastMqtt && !s_mqttUp) LOG("MQTT", "Baglanti koptu");
+  CmdIn cmd;
+  while (s_cmdQ && xQueueReceive(s_cmdQ, &cmd, 0) == pdTRUE) handleCmd(cmd);
   lastWifi = s_wifiUp;
   lastMqtt = s_mqttUp;
   // Kuyrugu sirayla bosalt (dongu basina birkac mesaj)

@@ -76,6 +76,10 @@ enum : uint8_t {   // Node 3 (0x303 flags)
   N3F_WIFI   = 1 << 0,
   N3F_MQTT   = 1 << 1,
   N3F_ESPNOW = 1 << 2,
+  // Sistem calisiyor (dashboard'dan "Baslat"). 0 iken Node 1/2 sensor okumaz,
+  // veri/alarm gondermez; sadece heartbeat ve PONG. Node 3 her acilista 0 ile
+  // baslar, durum degisince 0x303'u hemen (500 ms beklemeden) yollar.
+  N3F_RUN    = 1 << 3,
 };
 
 // ---------------------------------------------------------------------

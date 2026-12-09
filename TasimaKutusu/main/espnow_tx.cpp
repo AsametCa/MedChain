@@ -11,9 +11,13 @@
 // * Callback'lerde is yok: sonuc/paket FreeRTOS kuyruguna kopyalanir.
 //   ESP-NOW gonderim sonuclari gonderim sirasiyla gelir; hangi sonucun hangi
 //   pakete ait oldugu "ucusta" FIFO'su ile eslenir.
-// * GATEWAY_MAC = 00:00:00:00:00:00 -> OTOMATIK mod: paketler broadcast
-//   gider, Node 3'un ilk PING'inden gateway MAC'i ogrenilir ve unicast'e
-//   gecilir (broadcast'te ACK olmadigi icin SUCCESS bilgisi anlamsizdir).
+// * KANAL TARAMA: Node 3 bulundugu kanalda 100 ms'de bir BEACON yayinlar
+//   (Wi-Fi'ye bagliyken AP'nin kanali). Node 4 acilista ESPNOW_CHANNEL'dan
+//   baslayarak 1..13 kanallarini SCAN_DWELL_MS dinler, beacon'i duyunca o
+//   kanala kilitlenir ve gateway MAC'ini beacon'dan ogrenir (unicast, ACK'li).
+//   Kilitliyken LINK_LOST_MS boyunca beacon/PING gelmezse yeniden tarar.
+//   Tarama sirasinda telemetri gonderilmez; olaylar kuyrukta bekler.
+// * GATEWAY_MAC doluysa sadece o MAC'in beacon'i kabul edilir.
 #include "config.h"
 
 #if ESPNOW_ENABLED
@@ -27,17 +31,28 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
 
-static const uint8_t BCAST[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
 
 enum Kind : uint8_t { K_TEL = 0, K_EVT, K_PONG };
 
 static QueueHandle_t s_resQ  = nullptr;   // callback -> ana dongu: gonderim sonucu
 static QueueHandle_t s_pingQ = nullptr;   // callback -> ana dongu: gelen PING
+static QueueHandle_t s_bcnQ  = nullptr;   // callback -> ana dongu: gelen BEACON
 struct PingIn { PingMsg msg; uint8_t mac[6]; };
+struct BeaconIn { BeaconMsg msg; uint8_t mac[6]; };
 
 static bool    s_ready    = false;
 static bool    s_unicast  = false;        // gateway MAC'i biliniyor mu
 static uint8_t s_gw[6]    = {};
+static bool    s_fixedGw  = false;        // GATEWAY_MAC config.h'ta elle verilmis
+
+// Kanal tarama durumu
+static bool     s_locked    = false;      // Node 3'un kanali bulundu mu
+static uint8_t  s_curCh     = ESPNOW_CHANNEL;
+static uint8_t  s_scanStep  = 0;          // tarama sirasindaki konum
+static uint32_t s_dwellFrom = 0;
+static uint32_t s_lastHeard = 0;          // Node 3'ten son beacon/PING
+static uint32_t s_scanFrom  = 0;
+static bool     s_sysRun    = false;      // Node 3 beacon'indaki run bayragi
 
 // Ucustaki paketlerin turleri (sonuc sirasiyla eslenir)
 static Kind    s_inflight[8];
@@ -69,6 +84,13 @@ static void onSent(const esp_now_send_info_t*, esp_now_send_status_t status) {
 }
 
 static void onRecv(const esp_now_recv_info_t* info, const uint8_t* data, int len) {
+  if (len == (int)sizeof(BeaconMsg) && data[0] == MSG_BEACON) {
+    BeaconIn b;
+    memcpy(&b.msg, data, sizeof(BeaconMsg));
+    memcpy(b.mac, info->src_addr, 6);
+    xQueueSend(s_bcnQ, &b, 0);
+    return;
+  }
   if (len != (int)sizeof(PingMsg) || data[0] != MSG_PING) return;
   PingIn p;
   memcpy(&p.msg, data, sizeof(PingMsg));
@@ -87,7 +109,7 @@ static bool addPeer(const uint8_t mac[6]) {
   if (esp_now_is_peer_exist(mac)) return true;
   esp_now_peer_info_t p = {};
   memcpy(p.peer_addr, mac, 6);
-  p.channel = ESPNOW_CHANNEL;
+  p.channel = 0;            // 0 = radyonun o anki kanali (tarama ile degisir)
   p.ifidx   = WIFI_IF_STA;
   p.encrypt = false;
   esp_err_t e = esp_now_add_peer(&p);
@@ -96,8 +118,8 @@ static bool addPeer(const uint8_t mac[6]) {
 }
 
 static bool rawSend(const void* data, size_t len, Kind k) {
-  if (!s_ready || s_inCount >= sizeof(s_inflight)) return false;
-  const uint8_t* dst = s_unicast ? s_gw : BCAST;
+  if (!s_ready || !s_locked || !s_unicast || s_inCount >= sizeof(s_inflight)) return false;
+  const uint8_t* dst = s_gw;
   if (esp_now_send(dst, (const uint8_t*)data, len) != ESP_OK) return false;
   s_inflight[(s_inHead + s_inCount) % sizeof(s_inflight)] = k;
   s_inCount++;
@@ -143,8 +165,8 @@ static void onResult(bool ok) {
 #else
     if (!ok && millis() - s_lastFailLog > 5000) {
       s_lastFailLog = millis();
-      LOG("TX", "Telemetri FAIL (toplam %lu). Node 3 acik mi, kanal %d mi, GATEWAY_MAC dogru mu?",
-          (unsigned long)s_telFail, ESPNOW_CHANNEL);
+      LOG("TX", "Telemetri FAIL (toplam %lu, kanal %u). Node 3 acik mi?",
+          (unsigned long)s_telFail, s_curCh);
     }
 #endif
     return;
@@ -153,7 +175,7 @@ static void onResult(bool ok) {
   s_evWaiting = false;
   EvSlot& head = s_evq[s_evHead];
   if (ok) {
-    logEvent(head.msg, s_unicast ? "SUCCESS" : "gonderildi (broadcast, ACK yok)");
+    logEvent(head.msg, "SUCCESS");
     s_evHead = (uint8_t)((s_evHead + 1) % EVENT_QUEUE_LEN);
     s_evCount--;
     unparkAll();
@@ -167,6 +189,72 @@ static void onResult(bool ok) {
     head.parked = true;
     logEvent(head.msg, "FAIL x4, kuyrukta bekliyor (baglanti donunce gonderilecek)");
   }
+}
+
+// ---------------------------------------------------------------------
+// Kanal tarama
+// ---------------------------------------------------------------------
+// Sira: ESPNOW_CHANNEL, sonra 1..SCAN_MAX_CH (ESPNOW_CHANNEL atlanir)
+static uint8_t scanChannel(uint8_t step) {
+  if (step == 0) return ESPNOW_CHANNEL;
+  uint8_t ch = step;                     // 1..
+  if (ch >= ESPNOW_CHANNEL) ch++;        // ESPNOW_CHANNEL'i atla
+  return ch;
+}
+
+static void setChannel(uint8_t ch) {
+  s_curCh = ch;
+  esp_wifi_set_channel(ch, WIFI_SECOND_CHAN_NONE);
+}
+
+static void startScan(const char* why) {
+  s_locked    = false;
+  s_sysRun    = false;                     // Node 3 yok: tekrar bulununca beacon soyler
+  s_scanStep  = 0;
+  s_dwellFrom = millis();
+  s_scanFrom  = s_dwellFrom;
+  setChannel(scanChannel(0));
+  LOG("TX", "Kanal taraniyor (%s): Node 3'un beacon'i araniyor...", why);
+}
+
+static void scanService(uint32_t now) {
+  if (s_locked || now - s_dwellFrom < SCAN_DWELL_MS) return;
+  s_scanStep = (uint8_t)((s_scanStep + 1) % SCAN_MAX_CH);
+  if (s_scanStep == 0)
+    LOG("TX", "Tum kanallar tarandi, beacon yok (Node 3 kapali / Wi-Fi'ye baglanmadi mi?). Tekrar...");
+  s_dwellFrom = now;
+  setChannel(scanChannel(s_scanStep));
+}
+
+static void onBeacon(const BeaconIn& b, uint32_t now) {
+  if (b.msg.node_id != 3 || b.msg.channel < 1 || b.msg.channel > 14) return;
+  if (s_fixedGw && memcmp(b.mac, s_gw, 6) != 0) return;     // baska gateway
+  if (s_locked) {
+    if (memcmp(b.mac, s_gw, 6) != 0) return;
+    s_lastHeard = now;
+    s_sysRun    = b.msg.run != 0;
+    // Komsu kanaldan sizan beacon: Node 3 kanal degistirmis -> takip et
+    if (b.msg.channel != s_curCh) {
+      LOG("TX", "Node 3 kanal %u -> %u gecti, takip ediliyor", s_curCh, b.msg.channel);
+      setChannel(b.msg.channel);
+    }
+    return;
+  }
+  // Kilitlen: beacon'daki kanal esas (komsu kanaldan duyulmus olabilir)
+  setChannel(b.msg.channel);
+  if (!s_unicast || memcmp(b.mac, s_gw, 6) != 0) {
+    if (s_unicast) esp_now_del_peer(s_gw);
+    memcpy(s_gw, b.mac, 6);
+    s_unicast = addPeer(s_gw);
+  }
+  s_locked    = true;
+  s_lastHeard = now;
+  s_sysRun    = b.msg.run != 0;
+  char m[20];
+  macStr(s_gw, m, sizeof(m));
+  LOG("TX", "Node 3 bulundu: kanal %u, MAC %s (%lu ms'de)", s_curCh, m,
+      (unsigned long)(now - s_scanFrom));
+  unparkAll();
 }
 
 // ---------------------------------------------------------------------
@@ -186,35 +274,48 @@ void transportBegin() {
   esp_wifi_set_mode(WIFI_MODE_STA);          // AP'ye BAGLANILMAZ
   esp_wifi_start();
   esp_wifi_set_ps(WIFI_PS_NONE);
-  esp_wifi_set_channel(ESPNOW_CHANNEL, WIFI_SECOND_CHAN_NONE);
 
   s_resQ  = xQueueCreate(8, sizeof(uint8_t));
   s_pingQ = xQueueCreate(4, sizeof(PingIn));
+  s_bcnQ  = xQueueCreate(8, sizeof(BeaconIn));
   if (esp_now_init() != ESP_OK) { LOG("TX", "HATA: esp_now_init"); return; }
   esp_now_register_send_cb(onSent);
   esp_now_register_recv_cb(onRecv);
 
   static const uint8_t zero[6] = {};
-  s_unicast = memcmp(GATEWAY_MAC, zero, 6) != 0;
-  if (s_unicast) memcpy(s_gw, GATEWAY_MAC, 6);
-  s_ready = addPeer(s_unicast ? s_gw : BCAST);
+  s_fixedGw = memcmp(GATEWAY_MAC, zero, 6) != 0;
+  if (s_fixedGw) {
+    memcpy(s_gw, GATEWAY_MAC, 6);
+    s_unicast = addPeer(s_gw);
+  }
+  s_ready = true;
 
   uint8_t me[6];
   char a[20], b[20];
   esp_wifi_get_mac(WIFI_IF_STA, me);
   macStr(me, a, sizeof(a));
   macStr(GATEWAY_MAC, b, sizeof(b));
-  LOG("TX", "ESP-NOW hazir. Kendi MAC: %s | Kanal: %d", a, ESPNOW_CHANNEL);
-  if (s_unicast) LOG("TX", "Hedef (GATEWAY_MAC): %s (unicast, ACK'li)", b);
-  else           LOG("TX", "GATEWAY_MAC bos -> OTOMATIK mod: broadcast, ilk PING'de gateway MAC'i ogrenilecek");
+  LOG("TX", "ESP-NOW hazir. Kendi MAC: %s", a);
+  if (s_fixedGw) LOG("TX", "Hedef (GATEWAY_MAC): %s, sadece onun beacon'i kabul edilir", b);
+  else           LOG("TX", "GATEWAY_MAC bos -> gateway MAC'i beacon'dan ogrenilecek");
+  startScan("acilis");
 }
 
 void transportService() {
   if (!s_ready) return;
+  uint32_t now = millis();
+  // 0) Kanal: beacon'lar, tarama, baglanti kaybi
+  BeaconIn bc;
+  while (xQueueReceive(s_bcnQ, &bc, 0) == pdTRUE) onBeacon(bc, now);
+  if (s_locked && now - s_lastHeard > LINK_LOST_MS) startScan("Node 3 sesi kesildi");
+  scanService(now);
+
   // 1) PING -> PONG (ilk is: olculen gecikmeye dongu suresi eklenmesin)
   PingIn p;
   while (xQueueReceive(s_pingQ, &p, 0) == pdTRUE) {
+    if (!s_locked) continue;                                    // kanal henuz bulunmadi
     if (s_unicast && memcmp(p.mac, s_gw, 6) != 0) continue;     // baska cihazdan
+    s_lastHeard = now;
     if (!s_unicast) {
       if (p.msg.node_id != 3) continue;
       memcpy(s_gw, p.mac, 6);
@@ -231,6 +332,15 @@ void transportService() {
     r.msg_type = MSG_PONG;
     r.node_id  = NODE_ID;
     rawSend(&r, sizeof(r), K_PONG);
+  }
+  // 1b) Beklemede telemetri yok: Node 3 bizi ONLINE gorsun ve MAC'imizi
+  //     ogrensin diye 1 s'de bir istenmemis PONG (seq 0, t 0: gecikme
+  //     olcumune karismaz, Node 3 eslesmeyen PONG'u sadece "canli" sayar).
+  static uint32_t lastHello = 0;
+  if (s_locked && s_unicast && !s_sysRun && now - lastHello >= 1000) {
+    lastHello = now;
+    PingMsg h{MSG_PONG, NODE_ID, 0, 0};
+    rawSend(&h, sizeof(h), K_PONG);
   }
   // 2) Gonderim sonuclari
   uint8_t ok;
@@ -255,10 +365,13 @@ void transportService() {
   }
 }
 
+bool transportLinked() { return s_ready && s_locked; }
+bool transportSystemRun() { return s_ready && s_locked && s_sysRun; }
+
 bool transport_send(const uint8_t* data, uint8_t len) {
   if (!data || !len) return false;
   if (data[0] == MSG_TELEMETRY && len == sizeof(TelemetryMsg)) {
-    if (!s_ready) return false;
+    if (!s_ready || !s_locked) return false;
     // Ucusta cok paket varsa (radyo mesgul) bayat telemetri gonderilmez
     if (s_inCount >= 2) return false;
     return rawSend(data, len, K_TEL);

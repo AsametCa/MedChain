@@ -7,6 +7,9 @@
 #pragma once
 #include <stdint.h>
 
+// Varsayilan kanal. Node 3 Wi-Fi'ye BAGLI DEGILKEN radyosunu bu kanalda tutar.
+// Node 4 kanali kendisi bulur (Node 3'un BEACON'ini tarar): AP kanali 6 olmak
+// zorunda degil. Node 4 taramaya bu kanaldan baslar (en hizli bulma).
 #define ESPNOW_CHANNEL 6
 
 enum : uint8_t {
@@ -14,7 +17,10 @@ enum : uint8_t {
   MSG_EVENT     = 0x02,
   MSG_PING      = 0x10,
   MSG_PONG      = 0x11,
+  MSG_BEACON    = 0x12,   // Node 3 -> broadcast, 100 ms'de bir: "buradayim, kanalim bu, calis/bekle"
 };
+
+constexpr uint32_t BEACON_INTERVAL_MS = 100;   // Node 3 beacon araligi (10/s, 4 byte: yuk ihmal edilir)
 
 enum : uint8_t {
   EVT_SHOCK        = 0x20,
@@ -66,11 +72,19 @@ struct PingMsg {             // 8 byte  (PONG ayni yapi, msg_type = MSG_PONG)
   uint16_t seq;              // PONG'da PING'in seq'i aynen
   uint32_t t_send_us;        // Node 3'un zaman damgasi (us), PONG'da aynen geri
 };
+
+struct BeaconMsg {           // 4 byte  Node 3 -> FF:FF:FF:FF:FF:FF
+  uint8_t  msg_type;         // MSG_BEACON
+  uint8_t  node_id;          // 3
+  uint8_t  channel;          // Node 3'un radyosunun su anki kanali (1..13)
+  uint8_t  run;              // 1 = sistem calisiyor (dashboard "Baslat"), 0 = bekle
+};
 #pragma pack(pop)
 
 static_assert(sizeof(TelemetryMsg) == 15, "TelemetryMsg boyutu");
 static_assert(sizeof(EventMsg) == 20, "EventMsg boyutu");
 static_assert(sizeof(PingMsg) == 8, "PingMsg boyutu");
+static_assert(sizeof(BeaconMsg) == 4, "BeaconMsg boyutu");
 
 static inline const char* espnowEventName(uint8_t ev) {
   switch (ev) {

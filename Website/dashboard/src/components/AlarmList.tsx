@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+
+const MAX_VISIBLE_ROWS = 200;   // daha fazlası CSV'de
 import { LEVEL_INFO } from '../catalog';
 import { isAlarmActive, isAlarmOpen, needsAck, useStore, type AlarmRow } from '../store/useStore';
 import { downloadCsv } from '../utils/csv';
@@ -44,8 +46,9 @@ export default function AlarmList() {
   const acknowledge = useStore((s) => s.acknowledge);
   const [tab, setTab] = useState<'active' | 'all'>('active');
 
-  const list = sortAlarms(tab === 'active' ? alarms.filter(isAlarmOpen) : alarms);
-  const activeCount = alarms.filter(isAlarmOpen).length;
+  const activeCount = useMemo(() => alarms.filter(isAlarmOpen).length, [alarms]);
+  const fullList = useMemo(() => sortAlarms(tab === 'active' ? alarms.filter(isAlarmOpen) : alarms), [alarms, tab]);
+  const list = fullList.length > MAX_VISIBLE_ROWS ? fullList.slice(0, MAX_VISIBLE_ROWS) : fullList;
 
   const exportCsv = () => downloadCsv(
     'alarmlar',
@@ -103,6 +106,9 @@ export default function AlarmList() {
             })}
           </tbody>
         </table>
+        {fullList.length > MAX_VISIBLE_ROWS && (
+          <div className="empty">+{fullList.length - MAX_VISIBLE_ROWS} eski satır gizlendi (tamamı CSV'de)</div>
+        )}
       </div>
     </section>
   );

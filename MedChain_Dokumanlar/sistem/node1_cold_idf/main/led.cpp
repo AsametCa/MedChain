@@ -19,6 +19,7 @@ void ledUpdate() {
   switch (s_mode) {
     case LED_NORMAL:       on = (now % 2000) < 60; break;
     case LED_TEMP_ALARM:   on = true; break;
+    case LED_WAITING:      { uint32_t m = now % 2000; on = m < 60 || (m >= 200 && m < 260); break; }
     case LED_SENSOR_FAULT: on = (now % 1000) < 500; break;
     case LED_SD_FAULT: {   // 3 x (150 acik / 150 kapali), sonra 2 s ara -> periyot 2.9 s
       uint32_t p = now % 2900;

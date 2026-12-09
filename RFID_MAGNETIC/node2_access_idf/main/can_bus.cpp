@@ -21,6 +21,7 @@ static uint32_t s_lastHb    = 0;
 static uint8_t  s_txFailRun = 0;     // art arda basarisiz twai_transmit
 static uint32_t s_txFailTotal = 0;
 static uint32_t s_lastFailLog = 0;
+static volatile bool s_sysRun = false;   // Node 3 heartbeat'indeki N3F_RUN
 
 static bool send(uint16_t id, const uint8_t d[8]) {
   if (!s_running || s_busOff) return false;
@@ -49,6 +50,8 @@ static void rxTask(void*) {
     if (m.extd || m.rtr || m.data_length_code != 8) continue;
     if (m.identifier == CAN_ID_PING && m.data[0] == NODE_ID) {
       send(CAN_ID_PONG_BASE + NODE_ID, m.data);   // payload AYNEN geri
+    } else if (m.identifier == CAN_ID_HB_N3) {
+      s_sysRun = (m.data[1] & N3F_RUN) != 0;       // Baslat / Durdur (dashboard)
     }
     // Diger tum cerceveler atilir (RX kuyrugu dolmasin diye surekli okunur)
   }
@@ -139,6 +142,8 @@ void canSendAccess(uint8_t event, const uint8_t* uid4, uint8_t userIdx, bool doo
   send(CAN_ID_N2_ACCESS, d);
 }
 
+bool canSystemRun() { return s_sysRun; }
+
 bool canHealthy() {
   if (!s_running) return false;
   if (s_busOff || s_txFailRun >= 3) return false;
@@ -153,4 +158,5 @@ void canService(uint8_t) {}
 void canSendAlarm(uint8_t, bool, const uint8_t*) {}
 void canSendAccess(uint8_t, const uint8_t*, uint8_t, bool) {}
 bool canHealthy() { return true; }
+bool canSystemRun() { return true; }   // CAN yok: Node 3'u bekleme, hemen calis
 #endif

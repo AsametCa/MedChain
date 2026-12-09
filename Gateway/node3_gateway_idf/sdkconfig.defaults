@@ -11,3 +11,9 @@ CONFIG_ESP_CONSOLE_UART_BAUDRATE=115200
 
 # Eski (legacy) TWAI surucusu bilerek kullaniliyor (README'deki twai_* API'si)
 CONFIG_TWAI_SUPPRESS_DEPRECATE_WARN=y
+
+# esp-mqtt kuyrugu her turda 1 mesaj gonderir; tur arasi varsayilan 1000 ms
+# -> saniyede ~1 mesaj, kuyruk birikir, 30 s sonra mesajlar silinir (dashboard
+# Node 2/4 OFFLINE gidip gelir). 10 ms ile saniyede yuzlerce mesaj gider.
+CONFIG_MQTT_USE_CUSTOM_CONFIG=y
+CONFIG_MQTT_POLL_READ_TIMEOUT_MS=10

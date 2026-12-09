@@ -1,4 +1,4 @@
-// door.cpp – reed switch: dahili pull-up, LOW = kapi kapali, HIGH = kapi acik
+// door.cpp – reed switch: GPIO21, dahili pull-up, LOW = kapi kapali, HIGH = kapi acik
 #include "door.h"
 #include "config.h"
 

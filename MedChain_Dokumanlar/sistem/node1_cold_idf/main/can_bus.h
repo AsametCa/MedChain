@@ -8,3 +8,6 @@ void    canService(uint8_t hbFlags);                 // alert + 500 ms heartbeat
 void    canSendAlarm(uint8_t code, bool active, int16_t tempCx100);
 uint8_t canSendEnv(int16_t tempCx100, uint16_t rhX100, uint8_t flags);   // seq'i dondurur
 bool    canHealthy();
+// Node 3'un 0x303 heartbeat'indeki N3F_RUN: true -> sistem calisiyor (dashboard
+// "Baslat"). Acilista false: Node 3'ten RUN gelene kadar olcum yapilmaz.
+bool    canSystemRun();

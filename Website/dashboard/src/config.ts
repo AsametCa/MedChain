@@ -1,6 +1,8 @@
 export const CONFIG = {
-  DATA_SOURCE: 'mock' as 'mock' | 'mqtt',       // ŞİMDİLİK 'mock'
-  MQTT_URL: 'ws://192.168.1.50:9001',           // STUB: Raspberry Pi IP'si sonra girilecek
+  DATA_SOURCE: 'mqtt' as 'mock' | 'mqtt',
+  // Sayfayi sunan makinenin broker'i: PC'de (localhost) ya da Pi'de (Pi IP'si)
+  // acilinca kendiliginden dogru adres olur.
+  MQTT_URL: `ws://${window.location.hostname}:9001`,
   MQTT_TOPIC_ROOT: 'medchain',
   MQTT_USERNAME: '',                            // STUB
   MQTT_PASSWORD: '',                            // STUB
@@ -15,6 +17,12 @@ export const CONFIG = {
   // dashboard tarafı zaman aşımı için max(NODE_TIMEOUT_MS, 2 × STATUS_INTERVAL_MS) kullanılır.
   STATUS_INTERVAL_MS: 5000,
   MAX_LOG_ROWS: 500,                            // tablo başına bellekte tutulan kayıt
+  // Aynı alarm bittikten sonra bu süre içinde tekrar gelirse YENİ satır açılmaz,
+  // eski satır yeniden açılır (sayaç artar). Gidip gelen alarm tabloyu/sesi boğmasın.
+  ALARM_FLAP_WINDOW_MS: 30_000,
+  BEEP_MIN_GAP_MS: 5_000,                       // iki alarm sesi arası en az
+  UI_FLUSH_MS: 250,                             // gelen mesajlar ekrana en fazla 4 Hz yansır
+  RUN_CONFIRM_TIMEOUT_MS: 6_000,                // Başlat/Durdur'a Node 3 bu sürede cevap vermezse hata
 
   // Node 2 config.h'taki AUTHORIZED_CARDS sırasıyla AYNI olmalı (user_idx → isim)
   USERS: ['Fatih', 'Hemşire Ayşe', 'Dr. Mehmet'],   // STUB

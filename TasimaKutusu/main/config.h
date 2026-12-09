@@ -62,6 +62,13 @@ constexpr uint32_t I2C_FREQ_HZ   = 400000;
 // STUB: hepsi 0 birakilirsa OTOMATIK mod -> broadcast ile baslar, Node 3'un
 // ilk PING'inden MAC'i ogrenir ve unicast'e gecer (seri porta da yazar).
 static const uint8_t GATEWAY_MAC[6] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00};   // STUB
+// Kanal tarama: Node 3 her BEACON_INTERVAL_MS'de (100 ms) bulundugu kanalda
+// beacon yayinlar. Node 4 acilista kanal kanal dinler, beacon'i duydugu kanala
+// kilitlenir. Kilitliyken LINK_LOST_MS boyunca Node 3'ten hic beacon/PING
+// gelmezse (ornegin telefon hotspot'u kanal degistirdi) yeniden tarar.
+constexpr uint32_t SCAN_DWELL_MS   = 250;   // kanal basina dinleme (>= 2 beacon), 13 kanal <= ~3.3 s
+constexpr uint32_t LINK_LOST_MS    = 1500;  // 15 beacon kacti -> yeniden tara
+constexpr uint8_t  SCAN_MAX_CH     = 13;    // 1..13 (Turkiye/AB)
 constexpr uint8_t  EVENT_RETRY     = 3;     // FAIL -> en fazla 3 tekrar
 constexpr uint32_t EVENT_RETRY_MS  = 50;    // tekrarlar arasi
 constexpr uint8_t  EVENT_QUEUE_LEN = 10;    // baglanti yokken bekleyen olay sayisi

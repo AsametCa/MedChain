@@ -195,3 +195,30 @@ td.empty { text-align: center; color: var(--text-2); padding: 18px; white-space:
   .chart-box { height: 300px; }
   .table-wrap { max-height: 320px; }
 }
+
+/* ---------- Başlat / Durdur ---------- */
+.sysctl { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.btn.run { font-size: 15px; padding: 6px 18px; color: #fff; min-width: 130px; }
+.btn.run.start { background: var(--c-ok); border-color: var(--c-ok); }
+.btn.run.stop { background: var(--c-critical); border-color: var(--c-critical); }
+.btn.run:disabled { background: var(--c-muted); border-color: var(--c-muted); opacity: 0.7; }
+.sysctl-err { color: var(--c-critical); font-weight: 600; font-size: 13px; max-width: 320px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Durum şeridi her zaman aynı yükseklikte: alarm gelip gidince sayfa kaymaz */
+.banner { min-height: 52px; transition: background-color 0.3s ease; }
+.banner.calm { background: var(--c-ok-bg); color: var(--c-ok); font-size: 15px; }
+.banner.idle { background: var(--c-warning-bg); color: var(--c-warning); font-size: 15px; }
+/* Kritik alarmda tam ekran kırmızı yanıp sönme yerine yumuşak nabız (göz yormaz) */
+.banner.critical { animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(208, 25, 31, 0.55); }
+  50% { box-shadow: 0 0 0 6px rgba(208, 25, 31, 0); }
+}
+
+.card.idle { border-style: dashed; }
+
+.section-error { display: flex; flex-direction: column; gap: 4px; color: var(--c-warning);
+  background: var(--c-warning-bg); min-height: 80px; justify-content: center; }
+.section-error small { color: var(--text-2); }
+.banner.unknown { background: var(--c-muted-bg); color: var(--c-muted); font-size: 15px; }

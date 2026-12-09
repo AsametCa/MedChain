@@ -1,4 +1,4 @@
-// İSKELET: topic → parse → store. Bağlantı sonraki aşamada test edilecek.
+// topic → parse → store. Komut: medchain/cmd/run (Başlat / Durdur).
 // Broker yoksa arayüz çökmez; "Bağlantı yok" gösterilir ve 5 s'de bir yeniden denenir.
 import type { MqttClient } from 'mqtt';
 import { CONFIG } from '../config';
@@ -65,6 +65,13 @@ export class MqttDataSource implements DataSource {
         console.error('[mqtt] kütüphane yüklenemedi', e);
         this.setState('disconnected');
       });
+  }
+
+  sendRun(run: boolean): boolean {
+    const c = this.client;
+    if (!c || !c.connected) return false;
+    c.publish(`${CONFIG.MQTT_TOPIC_ROOT}/cmd/run`, JSON.stringify({ run }), { qos: 1, retain: false });
+    return true;
   }
 
   stop() {

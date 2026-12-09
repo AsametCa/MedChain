@@ -5,8 +5,9 @@ import { disableSound, enableSound } from '../utils/sound';
 import { fmtTime } from '../utils/format';
 import { useNow } from '../utils/useNow';
 import type { Theme } from '../App';
+import SystemControl from './SystemControl';
 
-export default function Header({ theme, onToggleTheme }: { theme: Theme; onToggleTheme: () => void }) {
+export default function Header({ theme, onToggleTheme, onRun }: { theme: Theme; onToggleTheme: () => void; onRun: (run: boolean) => boolean }) {
   const now = useNow(1000);
   const connection = useStore((s) => s.connection);
   const openCount = useStore((s) => s.alarms.filter(isAlarmOpen).length);
@@ -24,6 +25,7 @@ export default function Header({ theme, onToggleTheme }: { theme: Theme; onToggl
       <span className={`badge lv-${conn.level}`} title="Veri kaynağı bağlantısı">
         <span className="dot" />{conn.text}
       </span>
+      <SystemControl onRun={onRun} />
       <div className="spacer" />
       <a href="#alarmlar" className={`badge ${openCount > 0 ? 'lv-critical' : 'lv-muted'}`} style={{ textDecoration: 'none' }} title="Aktif alarm sayısı">
         🔔 {openCount}

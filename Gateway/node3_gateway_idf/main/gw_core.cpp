@@ -16,6 +16,9 @@
 // ---------------------------------------------------------------------
 static GwHooks  H;
 static uint32_t s_now = 0;
+static bool     s_run = false;          // sistem calisiyor mu (gwSetRun)
+static uint32_t s_runChangedMs = 0;
+static char     s_runSource[12] = "boot";
 
 static void logf(const char* mod, const char* fmt, ...) {
   if (!H.log) return;
@@ -371,6 +374,7 @@ static void canAlarm(const uint8_t* d) {
   Node* n = (a.node_id == 1 || a.node_id == 2) ? nodeById(a.node_id) : nullptr;
   if (!n) { unknownCan(CAN_ID_ALARM, "node_id"); return; }
   touch(*n);
+  if (!s_run) return;                     // beklemede: alarm yayinlanmaz
   if (!seq8(*n, CT_ALARM, a.seq)) return;
   const char* code = canAlarmName(a.code);
   if (!code) { unknownCan(CAN_ID_ALARM, "alarm kodu"); return; }
@@ -393,6 +397,7 @@ static void canAlarm(const uint8_t* d) {
 static void canEnv(const uint8_t* d) {
   Node& n = s_nodes[0];
   touch(n);
+  if (!s_run) return;                     // beklemede: telemetri yayinlanmaz
   CanEnv e = canUnpackEnv(d);
   if (!seq8(n, CT_ENV, e.seq)) return;
   n.v.hasTemp   = true;
@@ -410,6 +415,7 @@ static void canEnv(const uint8_t* d) {
 static void canAccess(const uint8_t* d) {
   Node& n = s_nodes[1];
   touch(n);
+  if (!s_run) return;                     // beklemede: erisim olayi yayinlanmaz
   CanAccess a = canUnpackAccess(d);
   if (!seq8(n, CT_ACCESS, a.seq)) return;
   const char* ev = canAccessName(a.event);
@@ -446,7 +452,7 @@ static void canHeartbeat(uint16_t id, const uint8_t* d) {
   if (node == 2) n->v.door = (hb.flags & N2F_DOOR_OPEN) ? 1 : 0;
   setFlags(*n, hb.flags);
   // Node 2 RFID hatasi (bit3) -> SENSOR_FAULT (node 2)
-  if (node == 2 && ((old ^ hb.flags) & N2F_RFID_FAULT)) {
+  if (s_run && node == 2 && ((old ^ hb.flags) & N2F_RFID_FAULT)) {
     publishAlarm(2, "SENSOR_FAULT", (hb.flags & N2F_RFID_FAULT) != 0, false, nullptr, nullptr, 0, -1);
   }
 }
@@ -488,6 +494,7 @@ static void n4Telemetry(const TelemetryMsg& m, int rssi) {
   touch(n);
   n.v.rssiEma = (n.v.rssiEma == 0) ? (float)rssi
                                    : RSSI_EMA_ALPHA * rssi + (1 - RSSI_EMA_ALPHA) * n.v.rssiEma;
+  if (!s_run) return;
   if (!seq16(n, m.seq, m.uptime_ms)) return;
   n.v.hasTemp   = true;
   n.v.tempCx100 = m.temp_cx100;
@@ -511,6 +518,7 @@ static void n4Event(const EventMsg& m, int rssi) {
   touch(n);
   n.v.rssiEma = (n.v.rssiEma == 0) ? (float)rssi
                                    : RSSI_EMA_ALPHA * rssi + (1 - RSSI_EMA_ALPHA) * n.v.rssiEma;
+  if (!s_run) return;
   if (!seq16(n, m.seq, m.uptime_ms)) {
     logf("ESPNOW", "Tekrar gelen olay paketi seq=%u atildi", m.seq);
     return;
@@ -622,7 +630,8 @@ void gwSetLinks(bool wifi, bool mqtt, bool espnow, int wifiRssi) {
 }
 
 uint8_t gwLinkFlags() {
-  return (s_wifi ? N3F_WIFI : 0) | (s_mqtt ? N3F_MQTT : 0) | (s_espnow ? N3F_ESPNOW : 0);
+  return (s_wifi ? N3F_WIFI : 0) | (s_mqtt ? N3F_MQTT : 0) | (s_espnow ? N3F_ESPNOW : 0) |
+         (s_run ? N3F_RUN : 0);
 }
 
 void gwPublishGatewayStatus() {
@@ -658,14 +667,57 @@ static void publishStats() {
     j.add("}");
     first = false;
   }
-  j.add("},\"can\":{\"bus_state\":\"%s\",\"tx_err\":%lu,\"rx_err\":%lu},\"ts\":%s}", s_busState,
-        (unsigned long)s_txErr, (unsigned long)s_rxErr, ts);
+  j.add("},\"can\":{\"bus_state\":\"%s\",\"tx_err\":%lu,\"rx_err\":%lu},\"running\":%s,\"ts\":%s}",
+        s_busState, (unsigned long)s_txErr, (unsigned long)s_rxErr, B(s_run), ts);
   pub("stats", j, 0, false);
 }
 
 void gwRepublishAll() {
   for (auto& n : s_nodes) publishStatus(n);
   gwPublishGatewayStatus();
+  gwPublishSystemState();
+}
+
+// ---------------------------------------------------------------------
+// Sistem calisma durumu (Baslat / Durdur)
+// ---------------------------------------------------------------------
+void gwPublishSystemState() {
+  char ts[24];
+  tsStr(ts, sizeof(ts));
+  JB j;
+  j.add("{\"running\":%s,\"since_s\":%lu,\"source\":\"%s\",\"ts\":%s}", B(s_run),
+        (unsigned long)((s_now - s_runChangedMs) / 1000), s_runSource, ts);
+  pub("system/state", j, 1, true);
+}
+
+bool gwRunning() { return s_run; }
+
+void gwSetRun(bool run, const char* source) {
+  snprintf(s_runSource, sizeof(s_runSource), "%s", source ? source : "?");
+  if (run == s_run) { gwPublishSystemState(); return; }   // ayni komut: sadece durumu teyit et
+  s_run = run;
+  s_runChangedMs = s_now;
+  if (run) {
+    // Yeni olcum oturumu: kayip/gecikme sayaclari ve seq takibi sifirdan
+    for (auto& n : s_nodes) {
+      n.v.rx = n.v.lost = n.v.pingSent = n.v.pingLost = 0;
+      n.v.latAvgMs = n.v.latMaxMs = NAN;
+      n.latN = n.latIdx = 0;
+      for (auto& t : n.can) t.valid = false;
+      n.esp.valid = false;
+      n.uptimeValid = false;
+    }
+    s_ping = {};
+  } else {
+    // Durdurulunca aktif alarmlari kapat (dashboard'da asili kalmasin)
+    for (uint8_t i = 0; i < s_alarmCount; i++) {
+      if (!s_alarms[i].active) continue;
+      publishAlarm(s_alarms[i].node, s_alarms[i].code, false, false, nullptr, nullptr, 0, -1);
+    }
+    s_lastMomentary[0] = 0;
+  }
+  logf("SYS", "Sistem %s (kaynak: %s)", run ? "BASLATILDI" : "DURDURULDU / BEKLEMEDE", s_runSource);
+  gwPublishSystemState();
 }
 
 // ---------------------------------------------------------------------
@@ -688,6 +740,9 @@ void gwInit(const GwHooks& hooks, uint32_t now_ms) {
   s_alarmCount = 0;
   s_lastAlarm[0] = s_lastMomentary[0] = 0;
   s_ping = {};
+  s_run = false;
+  s_runChangedMs = now_ms;
+  snprintf(s_runSource, sizeof(s_runSource), "boot");
 }
 
 void gwTick(uint32_t now_ms, uint32_t now_us) {
@@ -704,6 +759,7 @@ void gwTick(uint32_t now_ms, uint32_t now_us) {
     s_lastStatsMs = now_ms;
     publishStats();
     gwPublishGatewayStatus();
+    gwPublishSystemState();
   }
 }
 

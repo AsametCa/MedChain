@@ -90,9 +90,23 @@ export function parseMessage(topic: string, payload: string | Uint8Array, receiv
         tx_err: isNum(can.tx_err) ? can.tx_err : 0,
         rx_err: isNum(can.rx_err) ? can.rx_err : 0,
       },
+      running: isBool(o.running) ? o.running : undefined,
       ts: isNum(o.ts) ? o.ts : NaN,
     } };
   }
+
+  // medchain/system/state
+  if (key === 'system/state') {
+    if (!need(o, topic, { running: isBool })) return null;
+    return { ...base, type: 'system_state', data: {
+      running: o.running as boolean,
+      since_s: isNum(o.since_s) ? o.since_s : undefined,
+      source: isStr(o.source) ? o.source : undefined,
+    } };
+  }
+
+  // medchain/cmd/... (kendi gönderdiğimiz komutlar köprüden geri gelebilir): yok say
+  if (p[0] === 'cmd') return null;
 
   // medchain/alarm
   if (key === 'alarm') {
@@ -175,5 +189,6 @@ export function subscribeTopics(): { topic: string; qos: 0 | 1 }[] {
     { topic: `${r}/node/4/event`, qos: 1 },
     { topic: `${r}/alarm`, qos: 1 },
     { topic: `${r}/stats`, qos: 0 },
+    { topic: `${r}/system/state`, qos: 1 },
   ];
 }

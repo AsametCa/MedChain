@@ -16,6 +16,7 @@
 #include "env.h"
 #include "led.h"
 #include "report.h"
+#include "transport.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "driver/uart.h"
@@ -87,13 +88,30 @@ extern "C" void app_main(void) {
   float    plotMax  = 0.0f;   // son 10 ms'deki en yuksek |a|
 #endif
 
+  bool run = false;            // Node 3'ten "Baslat" (beacon run=1) geldi mi
+  LOG("SYS", "BEKLEMEDE: Node 3'ten BASLAT gelene kadar olcum/gonderim yok (LED 2 s'de bir cift)");
+
   for (;;) {
     transportService();   // ilk is: PING -> PONG, gonderim sonuclari, olay tekrarlari
 
+    // Baslat / Durdur gecisi
+    if (transportSystemRun() != run) {
+      run = transportSystemRun();
+      if (run) {
+        LOG("SYS", "BASLAT komutu geldi -> olcum ve gonderim basladi");
+        impactReset();
+        lastTel  = millis();
+        telMaxMg = 0;
+      } else {
+        LOG("SYS", "DURDUR / Node 3 yok -> beklemede");
+      }
+    }
+
     if (imuTakeRecovered()) impactReset();
 
+    // IMU FIFO'su tasmasin diye beklemede de okunur ama islenmez
     ImuSample s;
-    if (imuService(&s)) {
+    if (imuService(&s) && run) {
       impactProcess(s);
       uint32_t mg = (uint32_t)(s.mag * 1000.0f + 0.5f);
       if (mg > 0xFFFF) mg = 0xFFFF;
@@ -103,10 +121,10 @@ extern "C" void app_main(void) {
 #endif
     }
 
-    envService();
+    if (run) envService();
 
     uint32_t now = millis();
-    if (periodDue(now, &lastTel, TELEMETRY_MS)) {
+    if (run && periodDue(now, &lastTel, TELEMETRY_MS)) {
       reportTelemetry(telMaxMg);
       telMaxMg = 0;
     }
@@ -122,7 +140,8 @@ extern "C" void app_main(void) {
 #endif
 
     // LED arka plani: ariza > sicaklik alarmi > canlilik
-    if (imuFaulted() || envFaulted()) ledSetMode(LEDM_FAULT);
+    if (!run)                         ledSetMode(LEDM_WAITING);
+    else if (imuFaulted() || envFaulted()) ledSetMode(LEDM_FAULT);
     else if (envTempAlarm())          ledSetMode(LEDM_TEMP_ALARM);
     else                              ledSetMode(LEDM_NORMAL);
     ledUpdate();

@@ -12,6 +12,7 @@ import logging
 import os
 import sqlite3
 import sys
+import threading
 import time
 from datetime import datetime
 
@@ -88,9 +89,16 @@ class MessageStore:
         self.received = 0
         self.written = 0
         self.skipped = 0
+        # MQTT thread'i (handle) ile ana dongu (maybe_commit) ayni baglantiyi
+        # kullaniyor: kilitsiz "cannot commit - no transaction is active" olur.
+        self.lock = threading.RLock()
 
     def handle(self, topic, payload, now=None):
         """Bir MQTT mesajini isler. Yazildiysa True."""
+        with self.lock:
+            return self._handle(topic, payload, now)
+
+    def _handle(self, topic, payload, now=None):
         now = time.time() if now is None else now
         self.received += 1
         kind = kind_of(topic)
@@ -117,6 +125,10 @@ class MessageStore:
         return True
 
     def maybe_commit(self, now=None, force=False):
+        with self.lock:
+            self._maybe_commit(now, force)
+
+    def _maybe_commit(self, now=None, force=False):
         now = time.time() if now is None else now
         if self.pending and (force or self.pending >= self.commit_every_n
                              or now - self.last_commit >= self.commit_every_s):

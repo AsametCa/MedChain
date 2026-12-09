@@ -32,6 +32,7 @@ void reportEvent(uint8_t event, uint8_t active, uint8_t severity, uint8_t satura
 }
 
 void reportTelemetry(uint16_t accelMaxMg) {
+  if (!transportLinked()) return;   // kanal taraniyor: seq harcama (kayip sayilmasin)
   TelemetryMsg m = {};
   m.msg_type     = MSG_TELEMETRY;
   m.node_id      = NODE_ID;

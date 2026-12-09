@@ -7,6 +7,8 @@ export interface DataSource {
   stop(): void;
   onMessage(cb: (msg: InboundMessage) => void): () => void;   // unsubscribe döner
   onConnection(cb: (s: ConnectionState) => void): () => void;
+  /** Başlat / Durdur komutu (medchain/cmd/run). false -> gönderilemedi (bağlantı yok). */
+  sendRun(run: boolean): boolean;
 }
 
 /** Abone listesi yönetimi için küçük yardımcı (mock ve mqtt ortak). */

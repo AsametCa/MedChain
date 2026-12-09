@@ -7,3 +7,4 @@ bool canBegin();          // false -> TWAI baslatilamadi (gateway CAN'siz calisi
 void canService();        // ana dongunun her turunda: kuyruk -> gw_core, alert, heartbeat
 bool canSendPing(uint8_t target, uint32_t t_send_us, uint8_t seq);   // GwHooks icin
 bool canRunning();
+void canHeartbeatNow();   // 0x303'u bir sonraki turda hemen yolla (RUN biti degisti)

@@ -47,8 +47,19 @@ export const needsAck = (a: AlarmRow) => a.acknowledgedAt === null && (isAlarmAc
 
 export interface SeqCounter { rx: number; lost: number; last: number | null }
 
+export interface SystemView {
+  running: boolean | null;         // null = henüz bilinmiyor (Node 3'ten durum gelmedi)
+  since_s: number | null;
+  source: string | null;
+  receivedAt: number | null;
+}
+
 interface State {
   connection: ConnectionState;
+  system: SystemView;
+  /** Gönderilmiş, Node 3'ün onayını bekleyen Başlat/Durdur isteği */
+  runRequest: { want: boolean; at: number } | null;
+  runError: string | null;
   gateway: { online: boolean | null; uptime_s: number | null; wifi_rssi: number | null; uptimeAt: number | null };
   nodes: Record<NodeId, NodeView>;
   n1: { temp: number; rh: number; receivedAt: number } | null;
@@ -72,6 +83,7 @@ interface State {
   acknowledge: (id: number) => void;
   acknowledgeAll: () => void;
   reportBannerLatency: (ms: number) => void;
+  setRunRequest: (r: { want: boolean; at: number } | null, error?: string | null) => void;
   reset: () => void;
 }
 
@@ -80,6 +92,9 @@ let nextId = 1;
 const emptyNode = (): NodeView => ({ reported: null, lastSeen: null, flags: {}, effective: 'UNKNOWN' });
 
 const initialData = () => ({
+  system: { running: null, since_s: null, source: null, receivedAt: null } as SystemView,
+  runRequest: null as { want: boolean; at: number } | null,
+  runError: null as string | null,
   gateway: { online: null, uptime_s: null, wifi_rssi: null, uptimeAt: null },
   nodes: { 1: emptyNode(), 2: emptyNode(), 3: emptyNode(), 4: emptyNode() } as Record<NodeId, NodeView>,
   n1: null, n4: null, door: null,
@@ -94,9 +109,11 @@ const initialData = () => ({
 
 /** Dashboard tarafı zaman aşımı. Node 2'nin (ve gateway'in) periyodik akışı yalnızca 5 s'lik status olduğundan
  *  bu düğümlerde en az 2 × STATUS_INTERVAL_MS beklenir; aksi halde kart sürekli OFFLINE'a düşerdi. */
-export function effectiveTimeout(n: NodeId): number {
+export function effectiveTimeout(n: NodeId, running: boolean | null = true): number {
   const base = CONFIG.NODE_TIMEOUT_MS[n];
-  return n === 2 || n === 3 ? Math.max(base, CONFIG.STATUS_INTERVAL_MS * 2) : base;
+  // Sistem beklemedeyken (Başlat'a basılmadı) Node 1/4 telemetri göndermez: tek
+  // canlılık kanıtı 5 s'lik status'tur, bu yüzden hepsi Node 2 gibi değerlendirilir.
+  return n === 2 || n === 3 || running !== true ? Math.max(base, CONFIG.STATUS_INTERVAL_MS * 2) : base;
 }
 
 function pushCapped<T>(arr: T[], item: T, cap = CONFIG.MAX_LOG_ROWS): T[] {
@@ -125,16 +142,29 @@ function raise(alarms: AlarmRow[], a: RaiseArgs): { alarms: AlarmRow[]; signal: 
   const info = alarmInfo(a.code, a.severity ?? null);
   if (!info) return { alarms, signal: null };   // örn. SHOCK şiddet 1: alarm değil
   if (!info.momentary) {
+    // Gidip gelen alarm: yakın zamanda biten aynı alarm yeniden açılır, yeni satır yok
+    const fi = alarms.findIndex((r) => r.node === a.node && r.code === a.code && !r.momentary &&
+      r.endedAt !== null && a.at - r.endedAt < CONFIG.ALARM_FLAP_WINDOW_MS);
+    if (fi >= 0 && !alarms.some((r) => r.node === a.node && r.code === a.code && r.endedAt === null)) {
+      const r = alarms[fi];
+      const out = alarms.slice();
+      out[fi] = { ...r, endedAt: null, count: r.count + 1, lastAt: a.at,
+        value: a.value ?? r.value, uid: a.uid ?? r.uid, detail: a.detail ?? r.detail };
+      // Kullanıcı zaten onayladıysa tekrar ses/banner yok
+      return { alarms: out, signal: r.acknowledgedAt === null ? info.level : null };
+    }
     const idx = alarms.findIndex((r) => r.node === a.node && r.code === a.code && r.endedAt === null);
     if (idx >= 0) {
       const r = alarms[idx];
+      // Zaten aktif alarmın periyodik tekrarı (düğüm 10 s'de bir yeniden yollar): aynı olay,
+      // sayaç artmaz. Sayaç sadece alarm bitip yeniden başlayınca (flap) artar.
       const upd: AlarmRow = {
-        ...r, count: r.count + 1, lastAt: a.at,
+        ...r, lastAt: a.at,
         value: a.value ?? r.value, uid: a.uid ?? r.uid, detail: a.detail ?? r.detail,
       };
       const out = alarms.slice();
       out[idx] = upd;
-      return { alarms: out, signal: r.acknowledgedAt === null ? info.level : null };
+      return { alarms: out, signal: null };   // tekrar: yeni ses/banner sinyali yok
     }
   }
   const row: AlarmRow = {
@@ -180,7 +210,7 @@ function computeNodes(s: State, now: number): Partial<State> | null {
   const linkUp = conn === 'mock' || conn === 'connected';
   const timedOut = (n: NodeId) => {
     const ls = s.nodes[n].lastSeen;
-    return ls === null || now - ls > effectiveTimeout(n);
+    return ls === null || now - ls > effectiveTimeout(n, s.system.running);
   };
 
   const next: Record<NodeId, EffectiveState> = { 1: 'UNKNOWN', 2: 'UNKNOWN', 3: 'UNKNOWN', 4: 'UNKNOWN' };
@@ -280,7 +310,8 @@ export const useStore = create<State>()((set, get) => ({
         nodes = { ...nodes, [n]: {
           ...prev, reported: d.state, flags: d.flags ?? prev.flags,
           // ONLINE'a geçişte zaman aşımı sayacı sıfırlanır; Node 2 için status ONLINE canlılık kanıtıdır
-          lastSeen: becameOnline || (n === 2 && d.state === 'ONLINE') ? at : prev.lastSeen,
+          // Beklemede tüm düğümler için status ONLINE canlılık kanıtıdır (telemetri yok)
+          lastSeen: becameOnline || ((n === 2 || s.system.running !== true) && d.state === 'ONLINE') ? at : prev.lastSeen,
         } };
         if (n === 2 && d.flags && typeof d.flags.door_open === 'boolean') patch.door = d.flags.door_open ? 'OPEN' : 'CLOSED';
         break;
@@ -327,8 +358,26 @@ export const useStore = create<State>()((set, get) => ({
         }
         break;
       }
+      case 'system_state': {
+        const d = m.data;
+        patch.system = { running: d.running, since_s: d.since_s ?? null, source: d.source ?? null, receivedAt: at };
+        if (s.runRequest && s.runRequest.want === d.running) { patch.runRequest = null; patch.runError = null; }
+        if (s.system.running === true && !d.running) {
+          // Durduruldu: dashboard'daki aktif sensör alarmları da kapansın
+          for (const r of alarms) {
+            if (isAlarmActive(r) && r.code !== 'NODE_OFFLINE' && r.code !== 'GATEWAY_OFFLINE') {
+              alarms = clear(alarms, r.node, r.code, at);
+            }
+          }
+        }
+        break;
+      }
       case 'stats': {
         patch.stats = { ...m.data, receivedAt: at };
+        if (typeof m.data.running === 'boolean' && m.data.running !== s.system.running) {
+          patch.system = { ...s.system, running: m.data.running, receivedAt: at };
+          if (s.runRequest && s.runRequest.want === m.data.running) { patch.runRequest = null; patch.runError = null; }
+        }
         if (m.data.can.bus_state === 'BUS_OFF') {
           if (!hasActive(alarms, 3, 'CAN_BUS_OFF')) {
             const r = raise(alarms, { node: 3, code: 'CAN_BUS_OFF', at });
@@ -352,6 +401,10 @@ export const useStore = create<State>()((set, get) => ({
   },
 
   tick: (now) => {
+    const s = get();
+    if (s.runRequest && now - s.runRequest.at > CONFIG.RUN_CONFIRM_TIMEOUT_MS) {
+      set({ runRequest: null, runError: `Node 3 ${s.runRequest.want ? 'Başlat' : 'Durdur'} komutuna yanıt vermedi` });
+    }
     const extra = computeNodes(get(), now);
     if (extra) set(extra);
   },
@@ -367,6 +420,8 @@ export const useStore = create<State>()((set, get) => ({
   },
 
   reportBannerLatency: (ms) => set({ bannerLatencyMs: ms }),
+
+  setRunRequest: (r, error = null) => set({ runRequest: r, runError: error }),
 
   reset: () => set({ ...initialData() }),
 }));

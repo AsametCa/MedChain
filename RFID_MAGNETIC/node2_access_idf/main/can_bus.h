@@ -11,3 +11,6 @@ void canSendAlarm(uint8_t code, bool active, const uint8_t* uid4);
 void canSendAccess(uint8_t event, const uint8_t* uid4, uint8_t userIdx, bool doorOpen);
 // false -> bus-off / error-passive / art arda gonderim hatasi (G1 1 Hz yanip soner)
 bool canHealthy();
+// Node 3'un 0x303 heartbeat'indeki N3F_RUN: true -> sistem calisiyor (dashboard
+// "Baslat"). Acilista false: Node 3'ten RUN gelene kadar kart okunmaz.
+bool canSystemRun();

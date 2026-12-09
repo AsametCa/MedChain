@@ -54,6 +54,13 @@ void        gwSetLinks(bool wifi, bool mqtt, bool espnow, int wifiRssi);
 void        gwPublishGatewayStatus();                     // MQTT baglaninca da cagrilir
 void        gwRepublishAll();                             // durumlari hemen tekrar yayinla
 
+// Sistem calisma durumu (dashboard "Baslat/Durdur", seri "start/stop").
+// Acilista false: dugumler bekler, gateway gelen veri/alarm cercevelerini
+// yayinlamaz (sadece ONLINE takibi + PING). true olunca sayaclar sifirlanir.
+void        gwSetRun(bool run, const char* source);
+bool        gwRunning();
+void        gwPublishSystemState();
+
 const GwNodeView& gwNode(uint8_t n);                      // n = 1, 2, 4
 uint8_t     gwLinkFlags();                                // 0x303 bayraklari
 // Son aktif alarm "N2 FORCED_OPEN" (yoksa nullptr)
