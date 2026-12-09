@@ -1,5 +1,5 @@
 // report.h – EventMsg / TelemetryMsg paketlerini kurar, seq yonetir,
-// transport_send() ile disari verir (README bolum 9).
+// transport_send() ile disari verir.
 #pragma once
 #include "config.h"
 #include "transport.h"

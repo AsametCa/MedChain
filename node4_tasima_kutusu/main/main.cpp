@@ -4,7 +4,7 @@
 //
 //  Tum cikis transport_send() (transport.h) uzerinden: ESPNOW_ENABLED 1 ise
 //  espnow_tx.cpp Node 3'e gonderir (tekrar, kuyruk, PONG), 0 ise
-//  transport_stub.cpp her paketi seri porta ozetler.
+//  transport_serial.cpp her paketi seri porta ozetler.
 //  Ana dongu non-blocking: her tur birkac yuz us surer, sonra 1 tik
 //  (CONFIG_FREERTOS_HZ=1000 -> 1 ms) IDLE gorevine birakilir.
 //  IMU 2 ms'de bir (500 Hz) okunur. Tek bekleme: acilistaki kalibrasyon.
@@ -42,8 +42,8 @@ static void node4Setup() {
   consoleInit();
   printf("\n");
   LOG("SYS", "MedChain Node 4 - Tasima Kutusu, ESP-IDF (derleme " __DATE__ " " __TIME__ ")");
-  LOG("SYS", "PLOTTER_MODE=%d DEMO_TEMP_RANGE=%d DEEP_SLEEP=%d | ESP-NOW: %s",
-      PLOTTER_MODE, DEMO_TEMP_RANGE, DEEP_SLEEP_ENABLED, ESPNOW_ENABLED ? "acik" : "kapali (stub)");
+  LOG("SYS", "PLOTTER_MODE=%d DEMO_TEMP_RANGE=%d | ESP-NOW: %s",
+      PLOTTER_MODE, DEMO_TEMP_RANGE, ESPNOW_ENABLED ? "acik" : "kapali (seri mod)");
 
   ledBegin();
   transportBegin();   // radyo + ESP-NOW (kalibrasyondan once: ~100 ms)

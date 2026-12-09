@@ -1,6 +1,5 @@
-// transport_stub.cpp – ESPNOW_ENABLED 0 iken transport_send: paketi seri porta ozetler.
-// (Eskiden weak'ti; IDF bileseni statik kutuphane oldugu icin weak govde
-// gercek espnow_tx.o'nun baglanmasini engelliyordu -> derleme bayragiyla secilir.)
+// transport_serial.cpp – ESPNOW_ENABLED 0 iken transport_send: radyo acilmaz,
+// her paket seri porta tek satir ozet olarak yazilir (tek basina deneme icin).
 #include "transport.h"
 #include "config.h"
 
@@ -20,7 +19,7 @@ bool transport_send(const uint8_t* data, uint8_t len) {
   }
 
   if (data[0] == MSG_TELEMETRY && len == sizeof(TelemetryMsg)) {
-#if TX_STUB_LOG_TELEMETRY
+#if TX_LOG_TELEMETRY
     TelemetryMsg m;
     memcpy(&m, data, sizeof(m));
     LOG("TX", "TELEM seq=%u T=%d.%02dC RH=%u.%02u%% amax=%umg flags=0x%02X",

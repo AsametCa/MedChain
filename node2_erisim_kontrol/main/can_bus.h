@@ -1,5 +1,4 @@
 // can_bus.h – Node 2 TWAI: baslatma, gonderim, PONG, alert/bus-off yonetimi
-// (node2_access/README.md bolum 9, can_bus/README.md bolum 4–6)
 #pragma once
 #include <cstdint>
 

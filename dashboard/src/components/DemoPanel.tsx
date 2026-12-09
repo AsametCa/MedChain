@@ -1,4 +1,4 @@
-// Sadece mock modda görünür. Senaryolar şartnamedeki kabul testlerine karşılık gelir (bölüm 10.2).
+// Sadece mock modda görünür. Senaryolar gerçek sistemdeki alarm durumlarını taklit eder.
 import { useEffect, useState } from 'react';
 import { SCENARIOS, type MockDataSource, type ScenarioId } from '../data/MockDataSource';
 import { useStore } from '../store/useStore';

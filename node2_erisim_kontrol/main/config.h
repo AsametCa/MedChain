@@ -26,14 +26,14 @@
 //                    bip desenleri calar.
 #define BUZZER_ACTIVE        0
 
-// Faz 2: master kart ile sahada kart ekleme (NVS). Varsayilan KAPALI.
+// Opsiyonel: master kart ile sahada kart ekleme (NVS). Varsayilan KAPALI.
 #define MASTER_CARD_ENABLED  0
 
 // 1 -> 5 s'de bir en uzun loop suresini seri porta yazar (gelistirme icin).
 #define LOOP_TIMING_DEBUG    0
 
 // ---------------------------------------------------------------------
-// 2) Pin haritasi (README bolum 4 – BAGLAYICI)
+// 2) Pin haritasi
 // ---------------------------------------------------------------------
 // RC522 (VSPI = SPI3_HOST, ESP32'nin dogal IOMUX pinleri)
 constexpr gpio_num_t PIN_RFID_SS   = GPIO_NUM_5;
@@ -61,7 +61,7 @@ constexpr gpio_num_t PIN_BUZZER = GPIO_NUM_4;
 constexpr gpio_num_t PIN_REED = GPIO_NUM_21;
 
 // ---------------------------------------------------------------------
-// 3) Sureler (ms) – README bolum 10
+// 3) Sureler (ms)
 // ---------------------------------------------------------------------
 constexpr uint32_t GRANT_WINDOW_MS      = 10000;  // yetkili karttan sonra kapiyi acma penceresi
 constexpr uint32_t DOOR_LEFT_OPEN_MS    = 30000;  // kapi acik unutuldu esigi
@@ -73,7 +73,7 @@ constexpr uint32_t RFID_HEALTH_CHECK_MS = 5000;   // RC522 VersionReg kontrol pe
 constexpr uint32_t HEARTBEAT_MS         = 500;    // CAN 0x302
 constexpr uint16_t CAN_FAULT_BLINK_HALF_MS = 500; // G1: CAN sagliksizken 1 Hz
 
-// Uygulama ayrintilari (sartnamedeki davranisi degistirmez)
+// Uygulama ayrintilari (yalnizca gorsel/isitsel)
 constexpr uint32_t GRANT_BLINK_LAST_MS = 3000;    // G2 pencerenin son 3 s'sinde hizli yanip soner
 constexpr uint16_t FAST_BLINK_HALF_MS  = 125;     // 4 Hz yanip sonme (125 acik / 125 kapali)
 constexpr uint16_t DENY_FLASH_MS       = 150;     // R2 ret flasi: 150 acik / 150 kapali
@@ -90,7 +90,7 @@ constexpr uint16_t RC522_TIMER_RELOAD  = 200;
 constexpr int64_t  RC522_SW_TIMEOUT_US = 10000;
 
 // ---------------------------------------------------------------------
-// 4) Yetkili kartlar (README bolum 8)
+// 4) Yetkili kartlar
 // ---------------------------------------------------------------------
 // Kart okutunca seri monitorde su satir cikar:
 //   [RFID] config.h icin: { {0x7A, 0x3F, 0x91, 0xC2}, 4, "Isim" },
@@ -118,7 +118,7 @@ static_assert(AUTHORIZED_CARD_COUNT <= MAX_AUTHORIZED_CARDS,
               "AUTHORIZED_CARDS en fazla 16 kart icerebilir");
 
 // ---------------------------------------------------------------------
-// 5) (Faz 2) Master kart – sadece MASTER_CARD_ENABLED 1 iken kullanilir
+// 5) (Opsiyonel) Master kart – sadece MASTER_CARD_ENABLED 1 iken kullanilir
 // ---------------------------------------------------------------------
 // Master kart okutulunca 10 s kayit modu: G1+G2 birlikte yanip soner, bu
 // sirada okutulan kart NVS'e kaydedilir. Kayit modundayken master kart tekrar

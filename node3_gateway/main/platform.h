@@ -1,4 +1,4 @@
-// platform.h – ESP-IDF'e ozel yardimcilar ve pin haritasi (README bolum 2)
+// platform.h – ESP-IDF'e ozel yardimcilar ve pin haritasi
 #pragma once
 #include <cstdint>
 #include <cstdio>

@@ -1,4 +1,4 @@
-// led.h – kirmizi alarm LED'i (GPIO25) desenleri (node1_cold/README.md bolum 4 "LED")
+// led.h – kirmizi alarm LED'i (GPIO25) desenleri
 #pragma once
 #include <cstdint>
 

@@ -1,4 +1,4 @@
-// Bölüm 8: Tüm alarm/olay metinleri, seviyeleri ve ikonları TEK YERDE.
+// Tüm alarm/olay metinleri, seviyeleri ve ikonları TEK YERDE.
 import type { AccessEvent, TransportEvent } from './types';
 
 export type Level = 'critical' | 'warning' | 'ok' | 'muted';
@@ -88,7 +88,7 @@ export function accessEventInfo(ev: string) {
 
 export const DOOR_TEXT: Record<string, string> = { OPEN: 'AÇIK', CLOSED: 'KAPALI' };
 
-// ---- Node 4 taşıma olayları (bölüm 7.7) ----
+// ---- Node 4 taşıma olayları ----
 
 export const TRANSPORT_EVENTS: Record<TransportEvent, { text: string; icon: string; endText?: string; endIcon?: string }> = {
   SHOCK: { text: 'Darbe', icon: '💥' },

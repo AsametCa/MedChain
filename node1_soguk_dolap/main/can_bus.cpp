@@ -86,7 +86,7 @@ void canBegin() {
 void canService(uint8_t hbFlags) {
   if (!s_running) return;
 
-  // 1) Alert / bus-off (README 9.4)
+  // 1) Alert / bus-off
   uint32_t a = 0;
   if (twai_read_alerts(&a, 0) == ESP_OK && a) {
     if (a & TWAI_ALERT_BUS_OFF) {

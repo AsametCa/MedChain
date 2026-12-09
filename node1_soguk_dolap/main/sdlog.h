@@ -1,4 +1,4 @@
-// sdlog.h – SD kart "kara kutu" (node1_cold/README.md bolum 5)
+// sdlog.h – SD kart "kara kutu"
 // Tum kart islemleri (mount, dosya acma, yazma, fsync) AYRI bir dusuk
 // oncelikli gorevde yapilir: kart yokken mount denemesi ~1 s surebilir,
 // bu sure CAN heartbeat'ini geciktirip Node 1'i OFFLINE gostermesin.

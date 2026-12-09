@@ -1,9 +1,7 @@
 // =====================================================================
 //  MedChain · Node 1 – Soguk Dolap Dugumu (ESP-IDF surumu)
-//  config.h : pinler, esikler, derleme bayraklari (node1_cold/README.md bolum 8)
+//  config.h : pinler, esikler, derleme bayraklari
 //  Hedef: ESP32 DevKit V1 (ESP32-WROOM-32), ESP-IDF v6.1
-//  DURUM: donanim henuz kurulmadi. Kod derlenir, mantigi PC mock testinde
-//  (sistem/mock_test) denenir; kartta ilk calistirma README bolum 9'a gore.
 // =====================================================================
 #pragma once
 #include <cstdint>
@@ -16,13 +14,13 @@
 // ---------------------------------------------------------------------
 // 1) Derleme bayraklari
 // ---------------------------------------------------------------------
-#define CAN_ENABLED      1   // 0 -> CAN tamamen kapali (tek basina test, README bolum 9)
+#define CAN_ENABLED      1   // 0 -> CAN tamamen kapali
 #define CAN_NO_ACK_TEST  0   // 1 -> TWAI_MODE_NO_ACK (hatta baska dugum yokken)
 #define DEMO_TEMP_RANGE  0   // 1 -> TEMP_MAX_C = 26.0 (elle isitinca alarm)
 #define SD_ENABLED       0   // 0 -> SD kart hic denenmez
 
 // ---------------------------------------------------------------------
-// 2) Kimlik ve pinler (README bolum 3 – BAGLAYICI)
+// 2) Kimlik ve pinler
 // ---------------------------------------------------------------------
 constexpr uint8_t    NODE_ID    = 1;
 constexpr gpio_num_t PIN_SDA    = GPIO_NUM_21;
@@ -42,7 +40,7 @@ constexpr uint8_t  BME280_ADDR_1  = 0x76;
 constexpr uint8_t  BME280_ADDR_2  = 0x77;
 
 // ---------------------------------------------------------------------
-// 3) Sicaklik alarmi (README bolum 4)
+// 3) Sicaklik alarmi
 // ---------------------------------------------------------------------
 constexpr float TEMP_MIN_C  = 2.0f;
 #if DEMO_TEMP_RANGE

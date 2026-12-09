@@ -1,4 +1,4 @@
-// espnow_tx.cpp – Node 4 -> Node 3 ESP-NOW (README bolum 9, esp_now/README.md)
+// espnow_tx.cpp – Node 4 -> Node 3 ESP-NOW
 //
 // * Telemetri: 1 s'de bir, FAIL olursa tekrar YOK.
 // * Olay: kuyruga alinir. FAIL -> 50 ms arayla en fazla 3 tekrar (ayni seq).
@@ -71,7 +71,7 @@ static uint32_t s_evNextTry = 0;
 static uint32_t s_evDropped = 0;
 
 static uint32_t s_telOk = 0, s_telFail = 0;
-#if !TX_STUB_LOG_TELEMETRY
+#if !TX_LOG_TELEMETRY
 static uint32_t s_lastFailLog = 0;
 #endif
 
@@ -159,7 +159,7 @@ static void onResult(bool ok) {
     } else {
       s_telFail++;
     }
-#if TX_STUB_LOG_TELEMETRY
+#if TX_LOG_TELEMETRY
     LOG("TX", "TELEM -> %s (ok=%lu fail=%lu)", ok ? "SUCCESS" : "FAIL", (unsigned long)s_telOk,
         (unsigned long)s_telFail);
 #else

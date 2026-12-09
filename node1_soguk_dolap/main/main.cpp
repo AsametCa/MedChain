@@ -5,7 +5,7 @@
 //  2–8 °C disi (histerezis 0.5): CAN 0x010 TEMP_HIGH / TEMP_LOW, aktifken
 //  10 s'de bir tekrar. BME280 3 ardisik hata: SENSOR_FAULT (0x0F).
 //  500 ms: 0x301 heartbeat. 0x700 PING -> 0x711 PONG (can_bus.cpp, ayri gorev).
-//  Alarm mantigi ortak temp_alarm.h'tadir (PC mock testinde de ayni kod).
+//  Alarm mantigi temp_alarm.h'tadir (saf C++).
 // =====================================================================
 #include "config.h"
 #include "i2c_bus.h"

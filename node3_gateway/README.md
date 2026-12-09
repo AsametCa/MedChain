@@ -41,7 +41,7 @@ Topic'ler ve JSON alanları: [`docs/haberlesme.md`](../docs/haberlesme.md)
 | `main/espnow_rx.cpp` | ESP-NOW alımı, PING ve beacon gönderimi |
 | `main/mqtt_bridge.cpp` | Wi-Fi, MQTT (QoS 1, LWT, retained durumlar), çevrimdışı kuyruk, SNTP, komut alma |
 | `main/oled.cpp` | İsteğe bağlı SSD1306 ekran (takılı değilse kendini kapatır) |
-| `main/can_protocol.h`, `main/espnow_protocol.h` | Mesaj sözleşmeleri |
+| `../components/medchain_protocol/` | Ortak mesaj sözleşmeleri (`can_protocol.h`, `espnow_protocol.h`) |
 | `main/config.h` | Süreler, bayraklar, ağ ayarları |
 
 Derleme: `idf.py -p /dev/ttyUSBx flash` (ESP-IDF v6.1). İlk derleme `espressif/mqtt` bileşenini indirir.

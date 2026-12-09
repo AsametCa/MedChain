@@ -3,7 +3,7 @@
 //   * ONLINE / OFFLINE takibi, seq ile kayip sayimi, alarm durum tablosu
 //   * PING planlayici + RTT istatistikleri
 //   * 5 s'de bir medchain/stats, durumlarin periyodik yeniden yayini
-// SAF C++: ESP32'de (main.cpp) ve PC'deki mock testte ayni dosya derlenir.
+// SAF C++ (ESP-IDF basligi yok).
 // Disari ile tum iletisim GwHooks fonksiyon isaretcileri uzerinden.
 #pragma once
 #include <stdint.h>

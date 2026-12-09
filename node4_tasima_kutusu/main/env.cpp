@@ -1,4 +1,4 @@
-// env.cpp – BME280 register seviyesinde surulur (README bolum 3.2)
+// env.cpp – BME280 register seviyesinde surulur
 //   Normal mod, t_standby 500 ms, sicaklik/nem oversampling x1, basinc atlanir,
 //   IIR filtre kapali. 1 Hz okunur. Kompanzasyon: Bosch datasheet int32 formulleri.
 #include "env.h"

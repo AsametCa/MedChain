@@ -1,5 +1,5 @@
-// Sahte veri üretici + demo senaryoları (bölüm 10).
-// Gerçek sistemin ürettiği bölüm 6 JSON'unun AYNISINI üretir, JSON.stringify → parse.ts yolundan geçirir.
+// Sahte veri üretici + demo senaryoları.
+// Gerçek sistemin ürettiği MQTT JSON'unun AYNISINI üretir, JSON.stringify → parse.ts yolundan geçirir.
 import { CONFIG } from '../config';
 import type { InboundMessage } from '../types';
 import { Emitter, type ConnectionState, type DataSource } from './DataSource';
@@ -280,7 +280,7 @@ export class MockDataSource implements DataSource {
     });
   }
 
-  // ---- senaryolar (bölüm 10.2) ----
+  // ---- senaryolar ----
   private async scenario(id: ScenarioId, g: number): Promise<void> {
     const w = (ms: number) => this.wait(ms, g);
     switch (id) {

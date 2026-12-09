@@ -1,4 +1,4 @@
-# /etc/nginx/sites-available/medchain  (raspberry_pi/README.md bolum 8)
+# /etc/nginx/sites-available/medchain
 server {
     listen 8080;
     root /var/www/medchain;

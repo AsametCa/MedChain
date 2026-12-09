@@ -1,4 +1,4 @@
-// temp_alarm.h – 2–8 °C alarmi + histerezis (Node 1 ve mock test ortak, saf C++)
+// temp_alarm.h – 2–8 °C alarmi + histerezis (saf C++)
 // TEMP_HIGH: t > max ile baslar, t < max - hyst ile biter.
 // TEMP_LOW : t < min ile baslar, t > min + hyst ile biter.
 #pragma once

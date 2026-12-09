@@ -1,4 +1,4 @@
-// access_fsm.h – erisim kontrol durum makinesi (README bolum 5)
+// access_fsm.h – erisim kontrol durum makinesi
 #pragma once
 #include <cstdint>
 #include <cstddef>
@@ -38,4 +38,4 @@ void        fsmOnDoor(bool open);            // doorUpdate() olay verdiginde
 AccessState fsmState();
 const char* fsmStateName(AccessState s);
 bool        fsmAlarmActive();                // ALARM durumu veya "kapi acik unutuldu"
-bool        fsmEnrollActive();               // Faz 2 kayit modu (kapaliyken hep false)
+bool        fsmEnrollActive();               // Master kart kayit modu (kapaliyken hep false)

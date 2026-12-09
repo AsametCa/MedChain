@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # =====================================================================
-#  MedChain · Raspberry Pi kurulum betigi (raspberry_pi/README.md 5–8)
+#  MedChain · Raspberry Pi kurulum betigi
 #  Pi'de, bu klasorun icinden calistirin:
 #      cd raspberry_pi && sudo ./kurulum.sh            # Mosquitto + logger + nginx
-#      sudo ./kurulum.sh --chrony                      # + zaman sunucusu (bolum 6)
-#  Ag ayari (router / hotspot) bu betikte YOK: README bolum 4'e gore elle yapin.
+#      sudo ./kurulum.sh --chrony                      # + zaman sunucusu
+#  Ag ayari (router / hotspot) bu betikte YOK: docs/kurulum.md'ye gore elle yapin.
 #  Bir kez internet gerekir (apt). Tekrar calistirmak zararsizdir.
 # =====================================================================
 set -euo pipefail

@@ -2,10 +2,10 @@
 //  MedChain · Node 3 – Gateway (ESP-IDF v6.1, ESP32 DevKit V1)
 //
 //  CAN (Node 1, Node 2) + ESP-NOW (Node 4)  ->  gw_core  ->  JSON
-//     -> seri port "@MQ topic json" (her zaman; test terminali bunu okur)
+//     -> seri port "@MQ topic json" (her zaman; USB'den izlemek icin)
 //     -> MQTT (MQTT_ENABLED 1 ise, Raspberry Pi'deki Mosquitto)
 //
-//  Acilis sirasi README bolum 3: seri/OLED -> CAN -> Wi-Fi -> ESP-NOW -> MQTT.
+//  Acilis sirasi: seri/OLED -> CAN -> Wi-Fi -> ESP-NOW -> MQTT.
 //  Ana dongu non-blocking: her tur birkac yuz us, sonra 1 tik IDLE'a.
 // =====================================================================
 #include "config.h"
@@ -35,7 +35,7 @@ static void hookLog(const char* mod, const char* text) {
 }
 
 // ---------------------------------------------------------------------
-// OLED ozeti (README bolum 10)
+// OLED ozeti
 // ---------------------------------------------------------------------
 static const char* stateStr(const GwNodeView& v) {
   if (!v.everSeen && v.state != GW_ONLINE) return v.state == GW_OFFLINE ? "OFF" : "--";

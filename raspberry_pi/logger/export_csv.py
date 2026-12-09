@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""MedChain kayitlarini CSV olarak disa aktarir (raspberry_pi/README.md bolum 7.3).
+"""MedChain kayitlarini CSV olarak disa aktarir.
 
   python3 export_csv.py --kind alarm --from 2026-12-15 --to 2026-12-16 > alarmlar.csv
   python3 export_csv.py --kind telemetry --node 4 --db /yol/medchain.db > n4.csv

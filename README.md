@@ -54,7 +54,7 @@ Hastane ilaç deposunda soğuk zincirin korunması için üç şeyin tek bir ekr
 
 ![Yazılım akışı](docs/gorseller/yazilim_akisi.png)
 
-- Firmware'ler **ESP-IDF v6.1** ile C++ dilinde yazıldı. CAN ID'leri ve paket yapıları her projede aynı olan ortak başlık dosyalarında (`can_protocol.h`, `espnow_protocol.h`) tanımlıdır.
+- Firmware'ler **ESP-IDF v6.1** ile C++ dilinde yazıldı. CAN ID'leri ve paket yapıları tüm düğümlerin paylaştığı [`components/medchain_protocol/`](components/medchain_protocol/) klasöründeki başlık dosyalarında (`can_protocol.h`, `espnow_protocol.h`) tanımlıdır.
 - **Başlat / Durdur:** Tüm düğümler açılışta **BEKLEMEDE** durumundadır; yalnızca heartbeat gönderir ve PING'e cevap verir. Arayüzdeki düğme `medchain/cmd/run` mesajını yayınlar (Pi → PC → Node 3). Node 3 bu bilgiyi CAN heartbeat'indeki (`0x303`) **RUN** bitiyle Node 1 ve 2'ye, ESP-NOW beacon'ıyla Node 4'e iletir. Sistem durumu `medchain/system/state` topic'inde tutulur.
 - **Node 3** CAN mesajlarını ayrı bir görevde zaman damgasıyla, ESP-NOW paketlerini callback'ten kuyruğa alır. `gw_core` mesajı çözer, sıra numarasıyla (`seq`) kaybı sayar, zaman aşımına göre düğümleri ONLINE/OFFLINE işaretler, PING/PONG ile gecikmeyi ölçer ve JSON'u MQTT'ye yazar.
 - **ESP-NOW kanal bulma:** Node 3 hotspot'a bağlanınca radyosu hotspot'un kanalına geçer. Node 3 100 ms'de bir beacon yayınlar; Node 4 açılışta 1–13 kanallarını tarar ve beacon'ı duyduğu kanala geçer. Bağlantı koparsa taramayı yeniler.
@@ -72,6 +72,7 @@ Mesaj formatlarının tamamı: [`docs/haberlesme.md`](docs/haberlesme.md)
 | [`node2_erisim_kontrol/`](node2_erisim_kontrol/) | Node 2 firmware'i (ESP-IDF) |
 | [`node3_gateway/`](node3_gateway/) | Node 3 firmware'i (ESP-IDF) |
 | [`node4_tasima_kutusu/`](node4_tasima_kutusu/) | Node 4 firmware'i (ESP-IDF) |
+| [`components/`](components/) | Düğümlerin ortak kullandığı CAN / ESP-NOW mesaj tanımları |
 | [`raspberry_pi/`](raspberry_pi/) | Pi kurulum betiği, Mosquitto / nginx ayarları, logger |
 | [`dashboard/`](dashboard/) | Web arayüzü (React + TypeScript + Vite) |
 | [`docs/`](docs/) | Haberleşme referansı, kurulum ve çalıştırma, şekiller |

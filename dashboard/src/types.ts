@@ -1,4 +1,4 @@
-// Bölüm 6: MQTT payload tipleri (gateway ile birebir)
+// MQTT payload tipleri (gateway ile birebir)
 
 export type NodeId = 1 | 2 | 3 | 4;
 export type NodeState = 'ONLINE' | 'OFFLINE';

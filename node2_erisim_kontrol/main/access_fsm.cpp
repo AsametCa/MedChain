@@ -1,4 +1,4 @@
-// access_fsm.cpp – README bolum 5.2'deki gecis tablosunun birebir uygulamasi
+// access_fsm.cpp – erisim kontrol durum makinesinin gecis tablosu
 #include "access_fsm.h"
 #include "config.h"
 #include "leds.h"
@@ -99,7 +99,7 @@ static bool sameUid(const CardRead& c, const uint8_t* uid, uint8_t size) {
 }
 
 // ---------------------------------------------------------------------
-// (Faz 2) Master kart + NVS – MASTER_CARD_ENABLED 1 iken derlenir
+// (Opsiyonel) Master kart + NVS – MASTER_CARD_ENABLED 1 iken derlenir
 // ---------------------------------------------------------------------
 #if MASTER_CARD_ENABLED
 struct NvsCard {
@@ -415,7 +415,7 @@ void fsmOnDoor(bool open) {
         stopSiren();
         LOG("FSM", "ALARM: kapi kapandi, siren durdu. Alarm yetkili kart okutulana kadar suruyor.");
       } else {
-        // Sartnamede yok: ALARM'dayken kapi tekrar acilirsa siren yeniden baslar.
+        // ALARM'dayken kapi tekrar acilirsa siren yeniden baslar.
         startSiren();
         reportEvent(EVT_DOOR_OPEN_FORCED, nullptr, USER_IDX_UNKNOWN);
         LOG("FSM", "ALARM: kapi tekrar acildi, siren yeniden basladi");

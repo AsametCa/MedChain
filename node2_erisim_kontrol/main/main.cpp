@@ -51,7 +51,7 @@ static void bootSequence() {
   ledsUpdate();
 }
 
-// G1 = sistem hazir (sabit). Faz 2 kayit modunda G2 ile birlikte yanip soner.
+// G1 = sistem hazir (sabit). Master kart kayit modunda G2 ile birlikte yanip soner.
 // CAN sagliksizken (bus-off / error-passive / art arda gonderim hatasi) 1 Hz.
 static void updateG1() {
   G1Mode m = fsmEnrollActive() ? G1_ENROLL
@@ -71,7 +71,7 @@ static void updateG1() {
   }
 }
 
-// Heartbeat bayraklari (can_bus/README.md 6.4)
+// Heartbeat bayraklari
 static uint8_t hbFlags() {
   uint8_t f = 0;
   if (doorIsOpen())              f |= N2F_DOOR_OPEN;
@@ -85,7 +85,7 @@ void node2Setup() {
   consoleInit();
   printf("\n");
   LOG("SYS", "MedChain Node 2 - Erisim Kontrol, ESP-IDF (derleme " __DATE__ " " __TIME__ ")");
-  LOG("SYS", "Buzzer: %s | Master kart (Faz 2): %s | CAN: %s",
+  LOG("SYS", "Buzzer: %s | Master kart: %s | CAN: %s",
       BUZZER_ACTIVE ? "AKTIF" : "pasif", MASTER_CARD_ENABLED ? "acik" : "kapali",
       !CAN_ENABLED ? "kapali" : (CAN_NO_ACK_TEST ? "NO_ACK test" : "acik (500k)"));
 

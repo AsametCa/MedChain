@@ -1,7 +1,7 @@
 // =====================================================================
 //  MedChain · espnow_protocol.h  —  Node 4 <-> Node 3 ESP-NOW paketleri
-//  Kaynak: esp_now/README.md bolum 4.  Node 3, Node 4 ve PC mock testinde
-//  BIREBIR ayni dosya (MedChain_Dokumanlar/sistem/guncelle.sh kopyalar).
+//  Aciklama: docs/haberlesme.md bolum 2.  Node 3 ve Node 4 bu tek dosyayi
+//  components/ uzerinden kullanir.
 //  #pragma pack(1), little-endian. Ilk byte her zaman msg_type.
 // =====================================================================
 #pragma once

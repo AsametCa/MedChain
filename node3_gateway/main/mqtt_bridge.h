@@ -1,5 +1,4 @@
 // mqtt_bridge.h – Wi-Fi (STA), esp-mqtt, LWT, cevrimdisi kuyruk, SNTP
-// (node3_gateway/README.md bolum 9)
 #pragma once
 #include <cstdint>
 

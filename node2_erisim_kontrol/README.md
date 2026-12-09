@@ -51,7 +51,7 @@ Yetkili kartlar `main/config.h` içindeki `AUTHORIZED_CARDS` listesinde UID'leri
 | `main/door.cpp` | Reed switch, debounce |
 | `main/buzzer.cpp`, `main/leds.cpp` | Ses ve LED desenleri |
 | `main/can_bus.cpp` | TWAI (CAN) sürücüsü, heartbeat, PONG, bus-off kurtarma |
-| `main/can_protocol.h` | CAN mesaj sözleşmesi |
+| `../components/medchain_protocol/can_protocol.h` | CAN mesaj sözleşmesi (tüm CAN düğümleriyle ortak) |
 | `main/config.h` | Pinler, süreler, yetkili kartlar |
 
 Derleme: `idf.py -p /dev/ttyUSBx flash` (ESP-IDF v6.1)

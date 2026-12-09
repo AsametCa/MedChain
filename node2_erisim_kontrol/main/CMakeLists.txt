@@ -8,6 +8,6 @@ idf_component_register(
          "buzzer.cpp"
          "can_bus.cpp"
     INCLUDE_DIRS "."
-    PRIV_REQUIRES driver esp_driver_gpio esp_driver_ledc esp_driver_spi esp_driver_uart
+    PRIV_REQUIRES medchain_protocol driver esp_driver_gpio esp_driver_ledc esp_driver_spi esp_driver_uart
                   esp_timer nvs_flash
 )

@@ -1,4 +1,4 @@
-// impact.h – serbest dusus / darbe / ters donme durum makinesi (README bolum 5.2–5.3)
+// impact.h – serbest dusus / darbe / ters donme durum makinesi
 #pragma once
 #include "config.h"
 #include "imu.h"

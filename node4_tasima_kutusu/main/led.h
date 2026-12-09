@@ -1,4 +1,4 @@
-// led.h – dahili LED (GPIO2) desenleri, non-blocking (README bolum 7)
+// led.h – dahili LED (GPIO2) desenleri, non-blocking
 #pragma once
 #include "config.h"
 

@@ -1,5 +1,4 @@
 // can_bus.h – Node 1 TWAI: baslatma, gonderim, PONG (0x711), alert/bus-off
-// (node1_cold/README.md bolum 6, can_bus/README.md bolum 4–6)
 #pragma once
 #include <cstdint>
 

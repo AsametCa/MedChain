@@ -1,5 +1,5 @@
 // can_bus.h – Node 3 TWAI: alim gorevi, heartbeat 0x303, PING gonderimi,
-// alert / bus-off yonetimi (README bolum 4)
+// alert / bus-off yonetimi
 #pragma once
 #include <cstdint>
 

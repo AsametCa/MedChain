@@ -1,7 +1,6 @@
 // gw_core.cpp – bkz. gw_core.h
-// JSON'lar node3_gateway/README.md bolum 8 ve dashboard/README.md bolum 6 ile
-// birebir. Sayi bicimleri tamsayi aritmetigiyle uretilir (float yuvarlama
-// farki olmasin, PC ve ESP32 ayni ciktiyi versin).
+// JSON bicimleri: docs/haberlesme.md bolum 3. Sayi bicimleri tamsayi
+// aritmetigiyle uretilir (float yuvarlama farki olmasin).
 #include "gw_core.h"
 #include "config.h"
 #include "can_protocol.h"
@@ -547,7 +546,7 @@ static void n4Event(const EventMsg& m, int rssi) {
   logf("N4", "EVENT %s active=%d sev=%u peak=%sg h=%scm T=%sC", ev, active ? 1 : 0, m.severity,
        pk, h, t);
 
-  // Alarm esleme (README bolum 8.3)
+  // Alarm esleme
   switch (m.event) {
     case EVT_TEMP_HIGH:
       publishAlarm(4, "TRANSPORT_TEMP_HIGH", active, false, nullptr, t, 0, m.seq); break;

@@ -49,7 +49,7 @@ Açılışta kutu düz ve hareketsizken 2 s kalibrasyon yapılır. İki darbe ar
 | `main/imu.cpp`, `main/impact.cpp` | MPU6050 sürücüsü, kalibrasyon, darbe / düşme / ters dönme algoritması |
 | `main/env.cpp` | BME280 / BMP280 sürücüsü (çip kimliğine göre otomatik) |
 | `main/espnow_tx.cpp` | ESP-NOW, kanal tarama, beacon, olay tekrarı, PONG |
-| `main/espnow_protocol.h` | ESP-NOW paket sözleşmesi |
+| `../components/medchain_protocol/espnow_protocol.h` | ESP-NOW paket sözleşmesi (Node 3 ile ortak) |
 | `main/report.cpp`, `main/led.cpp` | Seri port çıktısı, LED desenleri |
 | `main/config.h` | Pinler, eşikler, süreler |
 

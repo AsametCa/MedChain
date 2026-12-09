@@ -4,15 +4,15 @@ export const CONFIG = {
   // acilinca kendiliginden dogru adres olur.
   MQTT_URL: `ws://${window.location.hostname}:9001`,
   MQTT_TOPIC_ROOT: 'medchain',
-  MQTT_USERNAME: '',                            // STUB
-  MQTT_PASSWORD: '',                            // STUB
+  MQTT_USERNAME: '',                            // broker sifresiz (yerel ag)
+  MQTT_PASSWORD: '',
   MQTT_RECONNECT_MS: 5000,
 
   TEMP_MIN_C: 2.0,
   TEMP_MAX_C: 8.0,
   CHART_WINDOW_MIN: 10,                         // grafikte gösterilen son süre
   CHART_MAX_POINTS: 600,
-  NODE_TIMEOUT_MS: { 1: 2000, 2: 2000, 3: 3000, 4: 3000 } as Record<1 | 2 | 3 | 4, number>,  // bölüm 7.3
+  NODE_TIMEOUT_MS: { 1: 2000, 2: 2000, 3: 3000, 4: 3000 } as Record<1 | 2 | 3 | 4, number>,
   // Gateway'in status yayın aralığı. Node 2'nin periyodik telemetrisi olmadığından
   // dashboard tarafı zaman aşımı için max(NODE_TIMEOUT_MS, 2 × STATUS_INTERVAL_MS) kullanılır.
   STATUS_INTERVAL_MS: 5000,
@@ -25,5 +25,5 @@ export const CONFIG = {
   RUN_CONFIRM_TIMEOUT_MS: 6_000,                // Başlat/Durdur'a Node 3 bu sürede cevap vermezse hata
 
   // Node 2 config.h'taki AUTHORIZED_CARDS sırasıyla AYNI olmalı (user_idx → isim)
-  USERS: ['Fatih', 'Hemşire Ayşe', 'Dr. Mehmet'],   // STUB
+  USERS: ['Fatih', 'Hemşire Ayşe', 'Dr. Mehmet'],
 } as const;

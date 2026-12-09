@@ -1,6 +1,6 @@
 # MedChain · Haberleşme Referansı
 
-Sistemde üç katman var: düğümler arasında ikili (binary) **CAN** çerçeveleri ve **ESP-NOW** paketleri, Node 3'ten sonra **MQTT** üzerinde JSON. Bu sayfa üç katmanın da biçimini anlatır. Kaynak dosyalar firmware klasörlerindeki `main/can_protocol.h` ve `main/espnow_protocol.h`'tır.
+Sistemde üç katman var: düğümler arasında ikili (binary) **CAN** çerçeveleri ve **ESP-NOW** paketleri, Node 3'ten sonra **MQTT** üzerinde JSON. Bu sayfa üç katmanın da biçimini anlatır. Kaynak dosyalar `components/medchain_protocol/can_protocol.h` ve `espnow_protocol.h`'tır.
 
 | Katman | Biçim | Örnek |
 |---|---|---|

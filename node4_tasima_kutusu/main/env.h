@@ -1,4 +1,4 @@
-// env.h – BME280 sicaklik/nem, 2–8 °C alarmi + histerezis (README bolum 6)
+// env.h – BME280 sicaklik/nem, 2–8 °C alarmi + histerezis
 #pragma once
 #include "config.h"
 

@@ -195,7 +195,7 @@ void netPublish(const char* topic, const char* json, int qos, bool retain) {
   printf("@MQ %s %s\n", topic, json);
 #endif
   if (s_mqttUp && s_queue.empty() && rawPublish(topic, json, qos, retain)) return;
-  // Baglanti yok: sadece kalici olmasi gerekenler bekler (README 9)
+  // Baglanti yok: sadece kalici olmasi gerekenler bekler
   bool keep = strstr(topic, "/alarm") || strstr(topic, "/access") || strstr(topic, "/event");
   if (!keep) return;                           // telemetri / stats / status atilir
   if (s_queue.size() >= MQTT_QUEUE_LEN) { s_queue.pop_front(); s_queueDropped++; }

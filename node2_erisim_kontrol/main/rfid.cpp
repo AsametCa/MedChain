@@ -101,7 +101,7 @@ bool rfidPoll(CardRead& out) {
 
   CardRead c{};
   bool ok = mfrc522ReadUid(c.uid, &c.size);
-  // Her okumadan sonra (bolum 5.3)
+  // Her okumadan sonra
   mfrc522HaltA();
   mfrc522StopCrypto1();
 

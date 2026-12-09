@@ -1,4 +1,4 @@
-// espnow_rx.cpp – ESP-NOW alimi (esp_now/README.md, node3_gateway/README.md bolum 5)
+// espnow_rx.cpp – ESP-NOW alimi
 // Alici callback Wi-Fi gorevinde calisir: SADECE paketi + RSSI + zaman
 // damgasini kuyruga kopyalar. Isleme ana dongude (espnowService).
 #include "espnow_rx.h"

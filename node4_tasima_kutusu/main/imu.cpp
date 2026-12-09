@@ -1,4 +1,4 @@
-// imu.cpp – MPU6050 register seviyesinde surulur (README bolum 3.1)
+// imu.cpp – MPU6050 register seviyesinde surulur
 //   ±16 g (2048 LSB/g), ±500 °/s (65.5 LSB/(°/s)), DLPF 260 Hz, 500 Hz okuma
 #include "imu.h"
 #include "i2c_bus.h"

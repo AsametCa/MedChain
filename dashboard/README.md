@@ -35,11 +35,13 @@ npm run dev          # geliştirme sunucusu
 
 Ayarlar `src/config.ts` dosyasındadır: sıcaklık aralığı, zaman aşımları ve kullanıcı adları (`USERS`, Node 2'deki yetkili kart sırasıyla aynı).
 
+`DATA_SOURCE: 'mock'` yapılırsa arayüz donanım olmadan sahte veriyle çalışır; ekranda alarm senaryolarını oynatan bir demo paneli açılır.
+
 ## Klasörler
 
 | Yol | İçerik |
 |---|---|
 | `src/components/` | Ekran bileşenleri (Header, SystemControl, NodeCard, TempChart, AlarmList, AccessLog, TransportEvents, NetStats …) |
-| `src/data/` | MQTT veri kaynağı ve mesaj ayrıştırma (`parse.ts`) |
+| `src/data/` | MQTT ve sahte (mock) veri kaynakları, mesaj ayrıştırma (`parse.ts`) |
 | `src/store/` | Uygulama durumu, alarm mantığı |
 | `src/catalog.ts` | Alarm ve olay kodlarının Türkçe metinleri ve seviyeleri |

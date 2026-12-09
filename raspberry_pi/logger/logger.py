@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """MedChain logger: medchain/# -> SQLite, silinemez/degistirilemez kayit.
 
-raspberry_pi/README.md bolum 7. Veritabani mantigi (MessageStore) MQTT'den
-bagimsizdir; PC'deki mock test onu paho olmadan dogrudan kullanir.
+Veritabani mantigi (MessageStore) MQTT'den bagimsizdir.
 
 Calistirma (Pi):  python3 /opt/medchain/logger/logger.py
 Gereksinim:       sudo apt install python3-paho-mqtt   (paho-mqtt 2.x)

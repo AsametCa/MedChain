@@ -11,7 +11,7 @@ const isBool = (v: unknown): v is boolean => typeof v === 'boolean';
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
 const numOrNull = (v: unknown): number | null => (isNum(v) ? v : null);
 const strOrNull = (v: unknown): string | null => (isStr(v) ? v : null);
-// Gateway saati SNTP ile senkron degilse "ts": null gonderir (node3_gateway/README 8.1).
+// Gateway saati SNTP ile senkron degilse "ts": null gonderir.
 // Mesaj atilmaz; ts = NaN olur (gecikme hesabi atlanir, ekranda alis zamani kullanilir).
 const tsOf = (o: Obj): number => (isNum(o.ts) ? o.ts : NaN);
 
@@ -177,7 +177,7 @@ export function parseMessage(topic: string, payload: string | Uint8Array, receiv
   return null;
 }
 
-/** MqttDataSource'un abone olacağı topic listesi (bölüm 6.1) */
+/** MqttDataSource'un abone olacağı topic listesi */
 export function subscribeTopics(): { topic: string; qos: 0 | 1 }[] {
   const r = CONFIG.MQTT_TOPIC_ROOT;
   return [

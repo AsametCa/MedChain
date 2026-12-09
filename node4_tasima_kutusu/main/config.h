@@ -15,53 +15,38 @@
 // 1) Derleme bayraklari
 // ---------------------------------------------------------------------
 // 1 -> olay satirlari yerine Serial Plotter formati (100 Hz):
-//      "mag:1.02,impact:2.50,freefall:0.35"   (README bolum 5.5 / 8)
+//      "mag:1.02,impact:2.50,freefall:0.35"
 #define PLOTTER_MODE         0
 
 // 1 -> TEMP_MAX_C = 26.0 (oda sicakliginda elle isitinca alarm, demo icin)
 #define DEMO_TEMP_RANGE      0
 
-// Faz 2 (README bolum 12): deep sleep + MPU6050 hareket kesmesi. KAPALI.
-#define DEEP_SLEEP_ENABLED   0
-
 // 1 -> ESP-NOW ile Node 3'e gonderir (espnow_tx.cpp)
-// 0 -> radyo hic acilmaz, her paket seri porta tek satir ozet (transport_stub.cpp)
+// 0 -> radyo hic acilmaz, her paket seri porta tek satir ozet (transport_serial.cpp)
 #define ESPNOW_ENABLED       1
 
-// Bu surumde ESP-NOW sifreleme YOK (esp_now/README.md bolum 9, opsiyonel)
-#define ESPNOW_ENCRYPT       0
-
-// 1 -> her telemetri paketi de seri porta yazilir (stub: ozet, ESP-NOW: SUCCESS/FAIL)
+// 1 -> her telemetri paketi de seri porta yazilir (seri mod: ozet, ESP-NOW: SUCCESS/FAIL)
 //      (0 -> sadece olaylar; ESP-NOW'da telemetri FAIL'leri 5 s'de bir ozetlenir)
-#define TX_STUB_LOG_TELEMETRY 1
-
-#if ESPNOW_ENCRYPT
-#error "ESP-NOW sifreleme bu surumde yazilmadi. ESPNOW_ENCRYPT 0 kalmali."
-#endif
-
-#if DEEP_SLEEP_ENABLED
-#error "Faz 2 (deep sleep) henuz yazilmadi. DEEP_SLEEP_ENABLED 0 kalmali."
-#endif
+#define TX_LOG_TELEMETRY     1
 
 // ---------------------------------------------------------------------
-// 2) Kimlik ve pin haritasi (README bolum 4 – BAGLAYICI)
+// 2) Kimlik ve pin haritasi
 // ---------------------------------------------------------------------
 constexpr uint8_t    NODE_ID     = 4;
 constexpr gpio_num_t PIN_SDA     = GPIO_NUM_21;
 constexpr gpio_num_t PIN_SCL     = GPIO_NUM_22;
-constexpr gpio_num_t PIN_IMU_INT = GPIO_NUM_27;   // sadece Faz 2
 constexpr gpio_num_t PIN_LED     = GPIO_NUM_2;    // dahili mavi LED
 
 constexpr uint32_t I2C_FREQ_HZ   = 400000;
 
 // ---------------------------------------------------------------------
-// ESP-NOW (esp_now/README.md) – kanal ESPNOW_CHANNEL = 6 espnow_protocol.h'ta
+// ESP-NOW – kanal ESPNOW_CHANNEL = 6 espnow_protocol.h'ta
 // ---------------------------------------------------------------------
 // Node 3 acilista seri porta yazar:
 //   [ESPNOW] STA MAC: 24:6F:28:AA:BB:CC  (Node 4 config.h -> GATEWAY_MAC)
-// STUB: hepsi 0 birakilirsa OTOMATIK mod -> broadcast ile baslar, Node 3'un
+// Hepsi 0 birakilirsa OTOMATIK mod -> broadcast ile baslar, Node 3'un
 // ilk PING'inden MAC'i ogrenir ve unicast'e gecer (seri porta da yazar).
-static const uint8_t GATEWAY_MAC[6] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00};   // STUB
+static const uint8_t GATEWAY_MAC[6] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00};   // 0 = otomatik
 // Kanal tarama: Node 3 her BEACON_INTERVAL_MS'de (100 ms) bulundugu kanalda
 // beacon yayinlar. Node 4 acilista kanal kanal dinler, beacon'i duydugu kanala
 // kilitlenir. Kilitliyken LINK_LOST_MS boyunca Node 3'ten hic beacon/PING
@@ -73,13 +58,13 @@ constexpr uint8_t  EVENT_RETRY     = 3;     // FAIL -> en fazla 3 tekrar
 constexpr uint32_t EVENT_RETRY_MS  = 50;    // tekrarlar arasi
 constexpr uint8_t  EVENT_QUEUE_LEN = 10;    // baglanti yokken bekleyen olay sayisi
 
-// I2C adresleri (README bolum 3)
+// I2C adresleri
 constexpr uint8_t MPU6050_ADDR    = 0x68;   // AD0 = GND
 constexpr uint8_t BME280_ADDR_1   = 0x76;   // SDO = GND (once bu denenir)
 constexpr uint8_t BME280_ADDR_2   = 0x77;   // SDO = VDDIO
 
 // ---------------------------------------------------------------------
-// 3) Darbe / dusme esikleri (README bolum 5 / 10)
+// 3) Darbe / dusme esikleri
 // ---------------------------------------------------------------------
 constexpr uint32_t IMU_RATE_HZ     = 500;
 constexpr float    FREEFALL_G      = 0.35f;
@@ -92,20 +77,20 @@ constexpr uint32_t DROP_LINK_MS    = 300;
 constexpr uint32_t LOCKOUT_MS      = 1000;
 constexpr uint32_t STILL_MS        = 500;
 
-// Durgunluk (README bolum 5.3)
+// Durgunluk
 constexpr float    STILL_MIN_G     = 0.9f;
 constexpr float    STILL_MAX_G     = 1.1f;
 constexpr float    STILL_GYRO_DPS  = 20.0f;
 
-// Ters donme (README bolum 5.2/8): up · a < -0.5 g -> ters.
+// Ters donme: up · a < -0.5 g -> ters.
 // Duzeltme icin up · a > +0.5 g istenir (yan yatmis kutu durumu degistirmez).
 constexpr float    FLIP_DOT_G      = -0.5f;
 constexpr float    UNFLIP_DOT_G    = 0.5f;
 
-// Doyum (README bolum 5.2 madde 6)
+// Doyum
 constexpr float    SATURATION_G    = 15.9f;
 
-// Kalibrasyon (README bolum 5.4)
+// Kalibrasyon
 constexpr uint32_t CALIB_MS        = 2000;
 constexpr uint8_t  CALIB_TRIES     = 3;
 // Ek kriter: kalibrasyon boyunca |a|'nin standart sapmasi bu degerin altinda
@@ -118,13 +103,13 @@ constexpr float    CALIB_MAX_STD_G = 0.05f;
 //        kayma = ortalama - 1 g * birim(ortalama)
 //      (kayma yercekimiyle ayni eksende oldugu icin kutu ters dururken
 //      kalibre edilse de dogru bulunur). Kabul araligi CALIB_RAW_MIN_G..MAX_G.
-// 0 -> sartnamedeki gibi sadece 0.9–1.1 g kabul edilir, duzeltme yok.
+// 0 -> sadece 0.9–1.1 g kabul edilir, duzeltme yok.
 #define ACCEL_AUTO_OFFSET    1
 constexpr float    CALIB_RAW_MIN_G = 0.5f;
 constexpr float    CALIB_RAW_MAX_G = 1.5f;
 
 // ---------------------------------------------------------------------
-// 4) Sicaklik (README bolum 6)
+// 4) Sicaklik
 // ---------------------------------------------------------------------
 constexpr float TEMP_MIN_C  = 2.0f;
 #if DEMO_TEMP_RANGE

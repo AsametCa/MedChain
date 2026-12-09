@@ -1,4 +1,4 @@
-// impact.cpp – README bolum 5.2 algoritmasinin birebir uygulamasi
+// impact.cpp – serbest dusus / darbe / ters donme algilama algoritmasi
 //
 //   1 g ───┐                     ┌─┐
 //          │                     │ │  <- tepe |a| (PEAK_WINDOW_MS icinde)

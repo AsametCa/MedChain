@@ -32,7 +32,7 @@ Soğuk dolabın sıcaklığını ve nemini ölçer, 2–8 °C aralığının dı
 | `main/env.cpp` | BME280 sürücüsü ve hata yönetimi |
 | `main/temp_alarm.h` | Histerezisli 2–8 °C alarm mantığı |
 | `main/can_bus.cpp` | TWAI (CAN) sürücüsü, heartbeat, PONG, bus-off kurtarma |
-| `main/can_protocol.h` | CAN mesaj sözleşmesi (tüm CAN düğümlerinde aynı) |
+| `../components/medchain_protocol/can_protocol.h` | CAN mesaj sözleşmesi (tüm CAN düğümleriyle ortak) |
 | `main/led.cpp` | LED desenleri |
 | `main/sdlog.cpp` | SD kart kaydı (son sürümde `SD_ENABLED 0`, kullanılmıyor) |
 | `main/config.h` | Pinler, süreler, eşikler |

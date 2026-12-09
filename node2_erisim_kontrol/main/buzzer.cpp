@@ -13,7 +13,7 @@ struct ToneStep {
 };
 
 #if BUZZER_ACTIVE
-// Aktif buzzer: tek ton, sadece ac/kapa desenleri (README bolum 7, son sutun)
+// Aktif buzzer: tek ton, sadece ac/kapa desenleri
 static const ToneStep P_BOOT[]    = {{1, 80}, {0, 80}, {1, 80}, {0, 80}, {1, 80}};  // 3 kisa bip
 static const ToneStep P_ACCEPT[]  = {{1, 100}};                                      // 1 kisa bip
 static const ToneStep P_DENY[]    = {{1, 400}, {0, 150}, {1, 400}};                  // 2 uzun bip
@@ -21,7 +21,7 @@ static const ToneStep P_TIMEOUT[] = {{1, 40}};                                  
 static const ToneStep P_WARN[]    = {{1, 40}, {0, 80}, {1, 40}};                     // 2 cok kisa bip
 static const ToneStep P_SIREN[]   = {{1, 200}, {0, 200}};                            // 200/200 dongu
 #else
-// Pasif buzzer: LEDC ile ton (README bolum 7)
+// Pasif buzzer: LEDC ile ton
 static const ToneStep P_BOOT[]    = {{1000, 80}, {0, 40}, {1500, 80}, {0, 40}, {2000, 120}};
 static const ToneStep P_ACCEPT[]  = {{1500, 100}, {0, 30}, {2200, 150}};
 static const ToneStep P_DENY[]    = {{400, 250}, {0, 80}, {300, 450}};

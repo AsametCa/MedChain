@@ -1,9 +1,7 @@
 // =====================================================================
 //  MedChain · can_protocol.h  —  CAN mesaj sozlesmesi (TUM CAN dugumleri)
-//  Kaynak: can_bus/README.md bolum 5–6.  SAF C++ (ESP-IDF / Arduino'ya
-//  bagimli degil): Node 1, Node 2, Node 3 ve PC mock testi ayni dosyayi
-//  kullanir. Formatta degisiklik olursa SADECE bu dosya degisir ve diger
-//  projelere aynen kopyalanir (MedChain_Dokumanlar/sistem/guncelle.sh).
+//  Aciklama: docs/haberlesme.md bolum 1.  SAF C++ (ESP-IDF'e bagimli degil).
+//  Node 1, Node 2 ve Node 3 bu tek dosyayi components/ uzerinden kullanir.
 //
 //  Tum cok byte'li alanlar little-endian, DLC her zaman 8, kullanilmayan
 //  byte'lar 0.
